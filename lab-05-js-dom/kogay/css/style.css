@@ -81,7 +81,9 @@ article.post {
 }
 
 article.post h3 {
-  /* TODO лаба 3: стиль заголовка записи */
+  color: #333;
+  font-size: 22px;
+  margin-bottom: 10px;
 }
 
 article.post time {
