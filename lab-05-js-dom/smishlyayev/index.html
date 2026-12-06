@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная — Мой дневник</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+    <header>
+        <h1><span class="book" aria-hidden="true">▤</span> Мой дневник</h1>
+        <nav>
+            <a href="index.html" aria-current="page">Главная</a>
+            <a href="about.html">О блоге</a>
+        </nav>
+    </header>
+    <main class="layout">
+        <section class="desktop">
+            <h2>Последние записи</h2>
+            <div class="board" id="posts" aria-label="Записи дневника"></div>
+            <details class="composer">
+                <summary>Новая запись</summary>
+                <form novalidate>
+                    <label for="title">Заголовок</label>
+                    <input id="title" name="title" required minlength="3" aria-describedby="title-error">
+                    <p class="error" id="title-error"></p>
+                    <label for="category">Категория</label>
+                    <select id="category" name="category" required aria-describedby="category-error">
+                        <option value="">Выберите категорию</option>
+                        <option>Музыка</option><option>Фотоплёнка</option><option>Заметки</option>
+                    </select>
+                    <p class="error" id="category-error"></p>
+                    <label for="content">Текст записи</label>
+                    <textarea id="content" name="content" rows="4" required minlength="20" aria-describedby="content-error"></textarea>
+                    <p class="error" id="content-error"></p>
+                    <button type="submit">Сохранить</button>
+                </form>
+            </details>
+            <p role="status" id="status"></p>
+        </section>
+        <aside>
+            <h2>Категории</h2>
+            <ul>
+                <li><button data-category="" aria-pressed="true">Все записи</button></li>
+                <li><button data-category="Музыка" aria-pressed="false">Музыка</button></li>
+                <li><button data-category="Фотоплёнка" aria-pressed="false">Фотоплёнка</button></li>
+                <li><button data-category="Заметки" aria-pressed="false">Заметки</button></li>
+            </ul>
+        </aside>
+        <div id="windows"></div>
+    </main>
+    <footer><p>2026 Мой дневник</p></footer>
+</body>
+</html>
