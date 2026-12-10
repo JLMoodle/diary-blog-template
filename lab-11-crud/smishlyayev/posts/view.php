@@ -1,0 +1,9 @@
+<?php
+require __DIR__ . '/../includes/functions.php';
+$post = postById();
+page($post['title']);
+?>
+<main class="sheet"><time><?= e(substr($post['created_at'],0,10)) ?></time>
+<h1><?= e($post['title']) ?></h1><p class="prose"><?= e($post['content']) ?></p>
+<?php if ($post['continuation']): ?><details><summary>Продолжение записи</summary><p class="prose"><?= e($post['continuation']) ?></p></details><?php endif; ?>
+<nav><a href="edit.php?id=<?= e($post['id']) ?>">Изменить</a> · <a href="delete.php?id=<?= e($post['id']) ?>">Удалить</a> · <a href="index.php">На рабочий стол</a></nav></main></body></html>
