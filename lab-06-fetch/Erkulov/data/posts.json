@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "title": "Изучение Git",
+    "content": "Описание того, как я начал изучать Git.",
+    "category": "study",
+    "date": "2026-09-01",
+    "author": "Erkulov"
+  },
+  {
+    "id": 2,
+    "title": "Знакомство с HTML",
+    "content": "Изучение HTML и его особенностей.",
+    "category": "study",
+    "date": "2026-10-08",
+    "author": "Erkulov"
+  },
+  {
+    "id": 3,
+    "title": "Организация обучения",
+    "content": "Планирование системного изучения программирования.",
+    "category": "study",
+    "date": "2026-09-02",
+    "author": "Erkulov"
+  },
+  {
+    "id": 4,
+    "title": "Спорт и здоровье",
+    "content": "Важность физической активности для учебы.",
+    "category": "life",
+    "date": "2026-09-10",
+    "author": "Erkulov"
+  },
+  {
+    "id": 5,
+    "title": "Мои хобби",
+    "content": "Чем я занимаюсь в свободное время.",
+    "category": "hobby",
+    "date": "2026-09-15",
+    "author": "Erkulov"
+  }
+]
