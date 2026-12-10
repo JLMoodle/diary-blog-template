@@ -1,11 +1,14 @@
 /* ============================================================
-   main.js — скелет лабы 5. DOM, форма, события, localStorage.
-   Скелет конкретного index.html уже в папке lab-05-js-dom.
+   main.js — лабораторная работа №5
    ============================================================ */
 
-/* ---------- 1. Данные (копия результата лабы 4) ---------- */
+/* ---------- 1. Данные (базовые записи) ---------- */
 const posts = [
-  // TODO: перенесите свои 5 записей из лабы 4
+  { id: 1, title: 'Изучение Git', content: 'Описание того, как я начал изучать Git.', category: 'study', date: '2026-09-01', author: 'Erkulov' },
+  { id: 2, title: 'Знакомство с HTML', content: 'Изучение HTML и его особенностей.', category: 'study', date: '2026-10-08', author: 'Erkulov' },
+  { id: 3, title: 'Организация обучения', content: 'Планирование системного изучения программирования.', category: 'study', date: '2026-09-02', author: 'Erkulov' },
+  { id: 4, title: 'Спорт и здоровье', content: 'Важность физической активности для учебы.', category: 'life', date: '2026-09-10', author: 'Erkulov' },
+  { id: 5, title: 'Мои хобби', content: 'Чем я занимаюсь в свободное время.', category: 'hobby', date: '2026-09-15', author: 'Erkulov' }
 ];
 
 const categories = ['study', 'hobby', 'tech', 'life'];
@@ -14,13 +17,17 @@ const categories = ['study', 'hobby', 'tech', 'life'];
 const STORAGE_KEY = 'diary-blog-user-posts';
 
 function loadUserPosts() {
-  // TODO: прочитать JSON-строку из localStorage, распарсить, вернуть массив
-  // (пустой массив, если ключа нет). https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API
-  return [];
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw);
+  } catch (e) {
+    return [];
+  }
 }
 
 function saveUserPosts(list) {
-  // TODO: JSON.stringify + localStorage.setItem(STORAGE_KEY, ...)
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
 
 /* ---------- 3. DOM-построение карточки (БЕЗ innerHTML) ---------- */
@@ -47,13 +54,15 @@ function createPostElement(post) {
 /* ---------- 4. Рендер ---------- */
 function renderPosts(list) {
   const container = document.getElementById('posts');
-  container.innerHTML = '';            // очистка старых карточек
+  container.innerHTML = ''; // Очищаем контейнер перед выводом (безопасно, т.к. это не текст записи)
+  
   if (list.length === 0) {
     const empty = document.createElement('p');
     empty.textContent = 'Записей нет. Добавьте первую';
     container.append(empty);
     return;
   }
+  
   list.forEach(post => container.append(createPostElement(post)));
 }
 
@@ -67,17 +76,38 @@ function validatePost(data) {
 }
 
 function showErrors(errors) {
-  // TODO: для каждой ошибки вывести <p class="error"> под нужным полем
+  clearErrors(); // Сначала убираем старые ошибки
+  
+  if (errors.title) {
+    const err = document.createElement('p');
+    err.className = 'error';
+    err.textContent = errors.title;
+    document.getElementById('title').after(err);
+  }
+  if (errors.category) {
+    const err = document.createElement('p');
+    err.className = 'error';
+    err.textContent = errors.category;
+    document.getElementById('category').after(err);
+  }
+  if (errors.content) {
+    const err = document.createElement('p');
+    err.className = 'error';
+    err.textContent = errors.content;
+    document.getElementById('content').after(err);
+  }
 }
 
 function clearErrors() {
-  // TODO: убрать все <p class="error"> со страницы
+  const errors = document.querySelectorAll('.error');
+  errors.forEach(err => err.remove());
 }
 
 /* ---------- 6. Инициализация ---------- */
 const form = document.getElementById('add-post');
 const categorySelect = document.getElementById('category');
 
+// Заполняем select категориями
 categories.forEach(cat => {
   const opt = document.createElement('option');
   opt.value = cat;
@@ -85,14 +115,57 @@ categories.forEach(cat => {
   categorySelect.append(opt);
 });
 
+// Год в подвале
 const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-// TODO: отрендерить posts + добавленные пользователем из localStorage
+// Объединяем базовые и пользовательские записи, выводим
+const userPosts = loadUserPosts();
+const allPosts = [...userPosts, ...posts];
+renderPosts(allPosts);
 
+/* ---------- 7. Обработка формы ---------- */
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  // TODO: собрать данные полей, прогнать validatePost,
-  // при ошибках — showErrors и return; иначе —
-  // создать запись, добавить в posts, сохранить в localStorage, renderPosts, очистить форму.
+
+  const titleInput = document.getElementById('title');
+  const categoryInput = document.getElementById('category');
+  const contentInput = document.getElementById('content');
+
+  const data = {
+    title: titleInput.value,
+    category: categoryInput.value,
+    content: contentInput.value
+  };
+
+  const errors = validatePost(data);
+
+  if (Object.keys(errors).length > 0) {
+    showErrors(errors);
+    return;
+  }
+
+  clearErrors();
+
+  // Создаем новую запись
+  const newPost = {
+    id: Date.now(),
+    title: data.title.trim(),
+    content: data.content.trim(),
+    category: data.category,
+    date: new Date().toISOString().slice(0, 10),
+    author: 'Erkulov'
+  };
+
+  // Добавляем в начало массива posts
+  posts.unshift(newPost);
+
+  // Сохраняем в localStorage
+  const savedPosts = loadUserPosts();
+  savedPosts.unshift(newPost);
+  saveUserPosts(savedPosts);
+
+  // Перерисовываем и очищаем форму
+  renderPosts(posts);
+  form.reset();
 });
