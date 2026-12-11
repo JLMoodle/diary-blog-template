@@ -79,3 +79,26 @@ CREATE TABLE comments (
     ON DELETE SET NULL ON UPDATE CASCADE,
 
   -- нужен, чтобы быстро находить комментарии
+  INDEX idx_comments_post (post_id)
+);
+
+-- ---------- тестовые данные ----------
+INSERT INTO users (username, email, password_hash, role) VALUES
+  ('amir', 'amir@example.com', 'test_hash_not_real', 'admin');
+
+INSERT INTO categories (name, slug) VALUES
+  ('Учёба', 'study'),
+  ('Хобби', 'hobby'),
+  ('Технологии', 'tech'),
+  ('Жизнь', 'life');
+
+INSERT INTO posts (title, slug, content, status, user_id, category_id) VALUES
+  ('Как начать дневник', 'kak-nachat-dnevnik', 'Первая запись: зачем я веду дневник и что в нём будет.', 'published', 1, 4),
+  ('Первая неделя учёбы', 'pervaya-nedelya-ucheby', 'Познакомился с группой, разобрался с расписанием и платформой.', 'published', 1, 1),
+  ('Моя первая лаба по PHP', 'pervaya-laba-php', 'Установил окружение и запустил свой первый PHP-сервер.', 'published', 1, 3),
+  ('Что такое Git', 'chto-takoe-git', 'Научился делать коммиты и отправлять свою папку в общий репозиторий.', 'published', 1, 3),
+  ('Планы на зиму', 'plany-na-zimu', 'Хочу закончить все лабы вовремя и подготовиться к сессии.', 'draft', 1, 4);
+
+INSERT INTO comments (post_id, user_id, content) VALUES
+  (1, 1, 'Первый комментарий к первой записи.'),
+  (3, 1, 'PHP заработал, это уже победа.');
