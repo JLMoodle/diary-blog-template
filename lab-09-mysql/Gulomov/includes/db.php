@@ -1,15 +1,13 @@
-
+<?php
 /**
  * includes/db.php — подключение к MySQL через PDO (лаба 9).
  * Параметры берутся из окружения (.env), не хардкодятся в коде.
  */
-
 require_once __DIR__ . '/env.php';
 
 /**
  * Единственное PDO-подключение на весь запрос (static $pdo).
  */
-<?php
 function db(): PDO
 {
     static $pdo = null; // одно подключение на весь запрос
