@@ -1,0 +1,6 @@
+<?php foreach ($posts as $p): $id=e($p['id']); ?>
+<article class="file" data-key="<?= $id ?>"><a class="open" data-action="open" href="view.php?id=<?= $id ?>"><?php if ($p['category_slug'] === 'photos'): ?><img class="icon photos" loading="lazy" src="../assets/photo-icon.png" width="63" height="52" alt=""><?php else: ?><span class="icon <?= e($p['category_slug'] ?? 'notes') ?>"></span><?php endif; ?><?= e($p['title']) ?></a>
+<details class="actions"><summary aria-label="Действия с записью">⋯</summary><nav><a href="view.php?id=<?= $id ?>">Читать</a><a href="edit.php?id=<?= $id ?>">Изменить</a><a href="delete.php?id=<?= $id ?>">Удалить</a></nav></details>
+<template><small><?= e($p['author_name'] ?? 'Без автора') ?> · <?= e($p['category_name'] ?? 'Без категории') ?> · <?= e(substr($p['created_at'],0,10)) ?></small><h2><?= e($p['title']) ?></h2><p class="prose"><?= e($p['content']) ?></p>
+<?php if ($p['continuation']): ?><details><summary>Продолжение записи</summary><p class="prose"><?= e($p['continuation']) ?></p></details><?php endif; ?></template></article>
+<?php endforeach; ?><?php if (!$posts): ?><p class="empty">Записей не найдено. <a href="index.php">Сбросить поиск</a></p><?php endif; ?>
