@@ -105,3 +105,55 @@ git push
 
 > Ветка `main` — шаблон преподавателя, тег `v1.2` — актуальная версия; студенты их не изменяют.
 > Студенты личные теги на сдачу не ставят.
+
+
+## Запуск из личной папки
+
+Проверено с PHP 8.4.27, расширением PDO MySQL и MariaDB 11.8.9. Для Windows ниже приведены команды Git Bash для XAMPP на диске D. В XAMPP Control Panel запустите MySQL на порту 3306. Страницу будет обслуживать встроенный сервер PHP.
+
+В одном окне Git Bash перейдите в папку работы и задайте параметры подключения. Измените пути, если установили XAMPP или репозиторий в другом месте.
+
+```bash
+cd /d/ucheba/diary-blog-template/lab-09-mysql/smishlyayev
+export PATH="/d/xampp/php:/d/xampp/mysql/bin:$PATH"
+php -m | grep -i pdo_mysql
+export DB_HOST=127.0.0.1
+export DB_NAME=makar_review_09
+export DB_USER=makar_lab09
+export DB_PASS="$(php -r 'echo bin2hex(random_bytes(16));')"
+```
+
+PHP читает эти четыре переменные через `getenv()`. Команда создаёт случайный непустой пароль локальной учётной записи. Храните его вне репозитория. Если продолжаете в другом терминале, потребуется задать те же значения. Для новой проверки выберите свободные имена базы и пользователя.
+
+Создайте изолированную БД и пользователя. При запросе `Enter password` введите пароль администратора MariaDB (в стандартной локальной установке XAMPP он может быть пустым). Выполняйте следующий блок один раз для новой пары имён.
+
+```bash
+mysql -h "$DB_HOST" -u root -p <<SQL
+CREATE DATABASE $DB_NAME CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER '$DB_USER'@'localhost' IDENTIFIED BY '$DB_PASS';
+GRANT SELECT ON $DB_NAME.* TO '$DB_USER'@'localhost';
+SQL
+```
+
+В исходном SQL из №9 указана diary_db. Следующие команды создают временную копию без двух директив выбора базы и импортируют её в DB_NAME. Исходный файл сохраняется.
+
+```bash
+schema_copy=$(mktemp)
+sed '/^CREATE DATABASE IF NOT EXISTS diary_db /d; /^USE diary_db;$/d' database/schema.sql > "$schema_copy" &&
+mysql -h "$DB_HOST" -u root -p "$DB_NAME" < "$schema_copy"
+rm -f "$schema_copy"
+```
+
+Проверьте подключение с правами приложения и запустите сервер из этой же папки.
+
+```bash
+php -r 'require "includes/db.php"; echo db()->query("SELECT DATABASE()")->fetchColumn(), PHP_EOL;'
+php -S 127.0.0.1:8009 -t .
+```
+
+Первая команда должна вывести `makar_review_09`. Откройте http://127.0.0.1:8009/ . Для остановки сервера нажмите Ctrl+C.
+
+## Проверка №9
+
+После импорта видны пять записей. В поиске введите «луна»: откроется результат «Луна размером с пиксель». Главная получает исходные записи из таблицы posts через PDO. Записи, созданные формой в этой лабораторной, хранятся в PHP-сессии.
+
