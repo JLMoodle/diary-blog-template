@@ -41,8 +41,9 @@ function db(): PDO
 
     if ($pdo === null) {
         $dsn = sprintf(
-            'mysql:host=%s;dbname=%s;charset=utf8mb4',
+            'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
             getenv('DB_HOST') ?: '127.0.0.1',
+            (int) (getenv('DB_PORT') ?: 3306),
             getenv('DB_NAME') ?: 'diary_lab15'
         );
 

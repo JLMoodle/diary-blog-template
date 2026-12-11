@@ -108,9 +108,10 @@ CREATE TABLE IF NOT EXISTS comments (
 -- ------------------------------------------------------------
 -- Начальные данные
 -- ------------------------------------------------------------
+-- Демо-аккаунты для проверки (пароль у обоих: diary2026). На реальном сервере смените пароль.
 INSERT IGNORE INTO users (id, username, email, password_hash, role) VALUES
-  (1, 'valentin', 'valentin@example.com', '$2y$12$YVH17NRfbX/LiBqbTHAjeutFLmN1ZzX0AqMZ.pMsuUfWI41w8UaZa', 'admin'),
-  (2, 'guest',    'guest@example.com',    '$2y$12$YVH17NRfbX/LiBqbTHAjeutFLmN1ZzX0AqMZ.pMsuUfWI41w8UaZa', 'author');
+  (1, 'valentin', 'valentin@example.com', '$2y$12$yZ0VGVdv6qogfH3N814Q9epiJf2ASKJNdTBKSZOpMIjJD.DkwnllC', 'admin'),
+  (2, 'guest',    'guest@example.com',    '$2y$12$yZ0VGVdv6qogfH3N814Q9epiJf2ASKJNdTBKSZOpMIjJD.DkwnllC', 'author');
 
 INSERT IGNORE INTO categories (id, name, slug) VALUES
   (1, 'Учёба',       'study'),
