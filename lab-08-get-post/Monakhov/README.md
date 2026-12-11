@@ -6,6 +6,8 @@
 
 ## Как запустить
 
+> Подробная пошаговая инструкция для macOS и Windows (установка PHP и MySQL/XAMPP, файл `.env`, импорт базы, частые ошибки) — в README итогового проекта: [lab-15-final/Monakhov/README.md](../../lab-15-final/Monakhov/README.md#как-запустить).
+
 Нужен PHP 8 (проверка: `php -v`).
 
 **macOS / Linux**
