@@ -2,9 +2,6 @@
 
 require dirname(__DIR__) . '/includes/functions.php';
 
-$pageTitle = 'Новая запись';
-require dirname(__DIR__) . '/includes/header.php';
-
 $errors = [];
 $old = ['title' => '', 'category' => '', 'content' => ''];
 
