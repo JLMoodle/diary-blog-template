@@ -1,0 +1,38 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="800" height="200" viewBox="0 0 800 200">
+
+    <defs>
+        <linearGradient id="bg" x1="0%" y1="0%"
+                        x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#303633"/>
+            <stop offset="50%" stop-color="#7EA2AA"/>
+            <stop offset="100%" stop-color="#9C7A97"/>
+        </linearGradient>
+    </defs>
+
+    <rect width="800" height="200"
+          rx="15" fill="url(#bg)"/>
+
+    <path d="M0 150 Q200 20 400 120 T800 50"
+          fill="none" stroke="#8BE8CB"
+          stroke-width="3" opacity="0.7"/>
+
+    <path d="M0 180 Q200 60 400 150 T800 80"
+          fill="none" stroke="#888DA7"
+          stroke-width="4" opacity="0.8"/>
+
+    <circle cx="650" cy="45" r="25"
+            fill="#8BE8CB" opacity="0.6"/>
+
+    <text x="40" y="75" fill="#E4EFEB"
+          font-family="Arial" font-size="28">
+        My Diary
+    </text>
+
+    <text x="40" y="105" fill="#8BE8CB"
+          font-family="Arial" font-size="16">
+        Mystic Aquamarine
+    </text>
+
+</svg>
