@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мой дневник — Лаб 5</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Мой дневник</h1>
+    <nav>
+      <a href="index.html">Главная</a>
+      <a href="about.html">О блоге</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <main>
+      <div id="posts"></div>
+
+      <section id="new-post-section">
+        <h2>Новая запись</h2>
+        <form id="post-form" novalidate>
+          <div class="field">
+            <label for="post-title">Заголовок</label>
+            <input id="post-title" name="title" type="text">
+            <p class="error" id="title-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="post-category">Категория</label>
+            <select id="post-category" name="category">
+              <option value="">Выберите категорию</option>
+            </select>
+            <p class="error" id="category-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="post-content">Текст</label>
+            <textarea id="post-content" name="content" rows="4"></textarea>
+            <p class="error" id="content-error"></p>
+          </div>
+
+          <button type="submit">Добавить запись</button>
+        </form>
+      </section>
+    </main>
+
+    <aside>
+      <h2>Категории</h2>
+      <ul id="sidebar-categories"></ul>
+    </aside>
+  </div>
+
+  <footer>
+    <p>2026 Мой дневник</p>
+  </footer>
+</body>
+</html>
