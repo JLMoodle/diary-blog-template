@@ -6,7 +6,7 @@ require __DIR__ . '/includes/header.php';
 $posts = getPosts();
 $categories = getCategories();
 
-// Обработка поиска (GET)
+// Обработка поиска
 $q = trim($_GET['q'] ?? '');
 if ($q !== '') {
     $posts = array_filter($posts, function($post) use ($q) {
