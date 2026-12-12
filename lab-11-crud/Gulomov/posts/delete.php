@@ -25,13 +25,15 @@ $pageTitle = 'Удаление';
 require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
-  <h2>Точно удалить?</h2>
-  <p>Запись «<?= e($post['title']) ?>» будет удалена без возможности восстановления.</p>
+  <section>
+    <h2>Точно удалить?</h2>
+    <p>Запись «<?= e($post['title']) ?>» будет удалена без возможности восстановления.</p>
 
-  <form method="post">
-    <input type="hidden" name="id" value="<?= (int)$post['id'] ?>">
-    <button type="submit">Да, удалить</button>
-    <a href="view.php?id=<?= (int)$post['id'] ?>">Отмена</a>
-  </form>
+    <form method="post">
+      <input type="hidden" name="id" value="<?= (int)$post['id'] ?>">
+      <button type="submit" class="btn-danger">Да, удалить</button>
+      <a href="view.php?id=<?= (int)$post['id'] ?>">Отмена</a>
+    </form>
+  </section>
 </main>
 <?php require dirname(__DIR__) . '/includes/footer.php'; ?>
