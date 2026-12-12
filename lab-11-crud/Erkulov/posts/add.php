@@ -1,7 +1,5 @@
 <?php
 require __DIR__ . '/../includes/functions.php';
-$pageTitle = 'Добавить запись';
-require __DIR__ . '/../includes/header.php';
 
 $errors = [];
 $old = ['title' => '', 'content' => ''];
@@ -21,6 +19,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+// Только теперь, когда вся логика позади, подключаем шапку
+$pageTitle = 'Добавить запись';
+require __DIR__ . '/../includes/header.php';
 ?>
 <main class="layout">
     <h2>Добавить запись</h2>

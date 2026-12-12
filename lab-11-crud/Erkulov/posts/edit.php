@@ -1,7 +1,5 @@
 <?php
 require __DIR__ . '/../includes/functions.php';
-$pageTitle = 'Редактировать запись';
-require __DIR__ . '/../includes/header.php';
 
 $id = (int)($_GET['id'] ?? 0);
 $stmt = db()->prepare('SELECT * FROM posts WHERE id = ?');
@@ -10,6 +8,8 @@ $post = $stmt->fetch();
 
 if (!$post) {
     http_response_code(404);
+    $pageTitle = '404';
+    require __DIR__ . '/../includes/header.php';
     echo '<main class="layout"><h2>404 — Запись не найдена</h2></main>';
     require __DIR__ . '/../includes/footer.php';
     exit;
@@ -32,6 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+$pageTitle = 'Редактировать запись';
+require __DIR__ . '/../includes/header.php';
 ?>
 <main class="layout">
     <h2>Редактировать запись</h2>
