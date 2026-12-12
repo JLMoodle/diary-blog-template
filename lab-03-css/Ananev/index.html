@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Мой дневник — главная</title>
-  <!-- ПОДКЛЮЧАЕМ СТИЛИ -->
   <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
 </head>
 <body>
 
@@ -19,37 +19,11 @@
     </nav>
   </header>
 
-  <!-- ОБЕРНУЛИ MAIN И ASIDE В КОНТЕЙНЕР -->
   <div class="layout">
     <main>
       <section>
         <h2>Последние записи</h2>
-
-        <article>
-          <h3><a href="#">Как я начал учить JavaScript</a></h3>
-          <p class="date">Опубликовано: <time datetime="2026-02-10">10 февраля 2026</time></p>
-          <p>Первая неделя прошла тяжело: переменные, функции, области видимости.
-             Но уже через пару дней я написал свой первый калькулятор и понял,
-             что всё не так страшно.</p>
-          <a href="#" class="read-more">Читать далее</a>
-        </article>
-
-        <article>
-          <h3><a href="#">Моё хобби — плёночная фотография</a></h3>
-          <p class="date">Опубликовано: <time datetime="2026-02-05">5 февраля 2026</time></p>
-          <p>Купил старую «Зенит» на барахолке и впервые проявил плёнку сам.
-             Это магия: ждёшь неделю, а потом видишь кадры, которых не ожидал.</p>
-          <a href="#" class="read-more">Читать далее</a>
-        </article>
-
-        <article>
-          <h3><a href="#">Технологии в учёбе: заметки в Markdown</a></h3>
-          <p class="date">Опубликовано: <time datetime="2026-01-28">28 января 2026</time></p>
-          <p>Перешёл на Markdown для конспектов — и больше не возвращаюсь к Word.
-             Просто, быстро и удобно синхронизировать между устройствами.</p>
-          <a href="#" class="read-more">Читать далее</a>
-        </article>
-
+        <div id="posts"></div>
       </section>
     </main>
 
