@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="72" height="72" role="img" aria-label="Хобби">
+  <rect width="72" height="72" rx="14" fill="#fdecd4"/>
+  <circle cx="36" cy="36" r="16" fill="#f59e0b"/><path d="M36 20c8 6 8 26 0 32M20 36h32" fill="none" stroke="#12343b" stroke-width="3" stroke-linecap="round"/>
+</svg>
