@@ -2,11 +2,12 @@
 require __DIR__ . '/includes/functions.php';
 
 $q = trim($_GET['q'] ?? '');
+$category = trim($_GET['category'] ?? '');
 $page = max(1, (int)($_GET['page'] ?? 1));
 $perPage = 5;
 
-$posts = getPostsWithMeta($page, $perPage, $q);
-$total = getTotalPostsCount($q);
+$posts = getPostsWithMeta($page, $perPage, $q, $category);
+$total = getTotalPostsCount($q, $category);
 $totalPages = (int)ceil($total / $perPage);
 $categories = getCategoryCounts();
 $recentComments = getRecentComments();
@@ -48,6 +49,7 @@ require __DIR__ . '/includes/header.php';
           <?php
             $params = ['page' => $i];
             if ($q !== '') $params['q'] = $q;
+            if ($category !== '') $params['category'] = $category;
             $link = 'index.php?' . http_build_query($params);
           ?>
           <a href="<?= $link ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a>
@@ -61,7 +63,7 @@ require __DIR__ . '/includes/header.php';
     <ul>
       <?php foreach ($categories as $cat): ?>
         <li>
-          <a href="index.php?q=<?= e($cat['name']) ?>"><?= e($cat['name']) ?></a>
+          <a href="index.php?category=<?= e($cat['slug']) ?>"><?= e($cat['name']) ?></a>
           <span class="count">(<?= $cat['cnt'] ?>)</span>
         </li>
       <?php endforeach; ?>

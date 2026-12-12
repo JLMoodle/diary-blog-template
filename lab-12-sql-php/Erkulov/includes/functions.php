@@ -5,8 +5,8 @@ function e(?string $value): string {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-// 1. Записи с автором и категорией (JOIN) + пагинация
-function getPostsWithMeta(int $page, int $perPage = 5, string $q = ''): array {
+// 1. Записи с автором и категорией (JOIN) + пагинация + фильтр по категории
+function getPostsWithMeta(int $page, int $perPage = 5, string $q = '', string $category = ''): array {
     $offset = ($page - 1) * $perPage;
     
     $sql = "SELECT p.id, p.title, p.content, p.created_at,
@@ -21,15 +21,21 @@ function getPostsWithMeta(int $page, int $perPage = 5, string $q = ''): array {
         $sql .= " AND MATCH(p.title, p.content) AGAINST (? IN BOOLEAN MODE)";
         $params[] = $q;
     }
+    if ($category !== '') {
+        $sql .= " AND c.slug = ?";
+        $params[] = $category;
+    }
 
     $sql .= " ORDER BY p.created_at DESC LIMIT ? OFFSET ?";
     
-    // Привязываем параметры с указанием типа (INT)
     $stmt = db()->prepare($sql);
     
     $paramIndex = 1;
     if ($q !== '') {
         $stmt->bindValue($paramIndex++, $q, PDO::PARAM_STR);
+    }
+    if ($category !== '') {
+        $stmt->bindValue($paramIndex++, $category, PDO::PARAM_STR);
     }
     $stmt->bindValue($paramIndex++, $perPage, PDO::PARAM_INT);
     $stmt->bindValue($paramIndex++, $offset, PDO::PARAM_INT);
@@ -38,13 +44,17 @@ function getPostsWithMeta(int $page, int $perPage = 5, string $q = ''): array {
     return $stmt->fetchAll();
 }
 
-// 2. Общее количество записей (для пагинации)
-function getTotalPostsCount(string $q = ''): int {
-    $sql = "SELECT COUNT(*) FROM posts p WHERE p.status = 'published'";
+// 2. Общее количество записей (для пагинации) с учётом фильтров
+function getTotalPostsCount(string $q = '', string $category = ''): int {
+    $sql = "SELECT COUNT(*) FROM posts p JOIN categories c ON c.id = p.category_id WHERE p.status = 'published'";
     $params = [];
     if ($q !== '') {
         $sql .= " AND MATCH(p.title, p.content) AGAINST (? IN BOOLEAN MODE)";
         $params[] = $q;
+    }
+    if ($category !== '') {
+        $sql .= " AND c.slug = ?";
+        $params[] = $category;
     }
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
@@ -53,10 +63,10 @@ function getTotalPostsCount(string $q = ''): int {
 
 // 3. Счётчики категорий (LEFT JOIN + GROUP BY)
 function getCategoryCounts(): array {
-    $sql = "SELECT c.name, COUNT(p.id) AS cnt
+    $sql = "SELECT c.name, c.slug, COUNT(p.id) AS cnt
             FROM categories c
             LEFT JOIN posts p ON p.category_id = c.id AND p.status = 'published'
-            GROUP BY c.id, c.name
+            GROUP BY c.id, c.name, c.slug
             ORDER BY c.name";
     return db()->query($sql)->fetchAll();
 }
