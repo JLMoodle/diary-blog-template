@@ -51,11 +51,11 @@ $recentComments = getRecentComments();
         </p>
         <p><?= e($post['content']) ?></p>
 
-        <p>
+        <div class="post-actions">
           <a class="read-more" href="posts/view.php?id=<?= (int) $post['id'] ?>">Читать</a>
-          · <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
-          · <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
-        </p>
+          <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
+          <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+        </div>
       </article>
     <?php endforeach; ?>
 
@@ -81,25 +81,26 @@ $recentComments = getRecentComments();
   </section>
 
   <aside>
-    <h2>Категории</h2>
-    <ul>
-      <li>
-        <a class="<?= $category === null ? 'active' : '' ?>" href="<?= e(buildPageUrl(1, $q, null)) ?>">
-          Все категории
-        </a>
-      </li>
+  <h2>Категории</h2>
+    <ul class="category-list">
       <?php foreach ($categoryCounts as $cat): ?>
+        <?php
+          $slug = (string) $cat['slug'];
+          $cnt  = (int) $cat['cnt'];
+          $name = (string) $cat['name'];
+          $isActive = ($category === $slug);
+        ?>
         <li>
           <a
-            class="<?= $category === (string) $cat['slug'] ? 'active' : '' ?>"
-            href="<?= e(buildPageUrl(1, $q, (string) $cat['slug'])) ?>"
+            class="category-pill <?= $isActive ? 'active' : '' ?>"
+            href="<?= e(buildPageUrl(1, $q, $isActive ? null : $slug)) ?>"
           >
-            <?= (int) $cat['cnt'] ?> записей в категории <?= e((string) $cat['name']) ?>
+            <span class="category-name"><?= e($name) ?></span>
+            <span class="category-count"><?= $cnt ?></span>
           </a>
         </li>
       <?php endforeach; ?>
     </ul>
-
     <h2 class="sidebar-subtitle">Последние комментарии</h2>
     <?php if (count($recentComments) === 0): ?>
       <p class="empty">Комментариев пока нет.</p>
@@ -118,6 +119,7 @@ $recentComments = getRecentComments();
         <?php endforeach; ?>
       </ul>
     <?php endif; ?>
+    <p class="smile-note">улыбайся почаще^_^</p>
   </aside>
 </main>
 <?php require __DIR__ . '/includes/footer.php'; ?>
