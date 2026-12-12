@@ -1,0 +1,304 @@
+
+<?php
+
+require_once __DIR__ . '/db.php';
+
+// Безопасный вывод данных
+function e(?string $value): string {
+    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+// Получение всех записей
+function getPosts(): array {
+    $stmt = db()->query(
+        'SELECT * FROM posts ORDER BY created_at DESC'
+    );
+
+    $posts = $stmt->fetchAll();
+
+    foreach ($posts as &$post) {
+        $post['date'] = $post['created_at'];
+        $post['author'] = 'Yun';
+    }
+
+    unset($post);
+
+    return $posts;
+}
+
+// Получение одной записи
+function getPost(int $id): ?array {
+    $stmt = db()->prepare(
+        'SELECT * FROM posts WHERE id = ?'
+    );
+
+    $stmt->execute([$id]);
+
+    $post = $stmt->fetch();
+
+    return $post ?: null;
+}
+
+// Список категорий
+function getCategories(): array {
+    return [
+        'study' => 'Учёба',
+        'hobby' => 'Хобби',
+        'technology' => 'Технологии',
+        'life' => 'Личная жизнь'
+    ];
+}
+
+// Получение ID категории
+function getCategoryId(string $slug): ?int {
+    $stmt = db()->prepare(
+        'SELECT id FROM categories WHERE slug = ?'
+    );
+
+    $stmt->execute([$slug]);
+
+    $id = $stmt->fetchColumn();
+
+    return $id === false ? null : (int) $id;
+}
+
+// CREATE — добавление записи
+function addPost(array $post): int {
+    $categoryId = getCategoryId($post['category']);
+    $slug = 'post-' . bin2hex(random_bytes(8));
+
+    $stmt = db()->prepare(
+        'INSERT INTO posts
+        (title, content, category, category_id, slug, status)
+        VALUES (?, ?, ?, ?, ?, ?)'
+    );
+
+    $stmt->execute([
+        $post['title'],
+        $post['content'],
+        $post['category'],
+        $categoryId,
+        $slug,
+        'published'
+    ]);
+
+    return (int) db()->lastInsertId();
+}
+
+// UPDATE — редактирование записи
+function updatePost(int $id, array $post): void {
+    $categoryId = getCategoryId($post['category']);
+
+    $stmt = db()->prepare(
+        'UPDATE posts
+         SET title = ?, content = ?,
+             category = ?, category_id = ?
+         WHERE id = ?'
+    );
+
+    $stmt->execute([
+        $post['title'],
+        $post['content'],
+        $post['category'],
+        $categoryId,
+        $id
+    ]);
+}
+
+// DELETE — удаление записи
+function deletePost(int $id): void {
+    $stmt = db()->prepare(
+        'DELETE FROM posts WHERE id = ?'
+    );
+
+    $stmt->execute([$id]);
+}
+
+// Проверка ID записи
+function getPostId($value): int {
+    if (!is_string($value) && !is_int($value)) {
+        return 0;
+    }
+
+    return (int) filter_var(
+        $value,
+        FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1]]
+    );
+}
+
+// Получение значения формы
+function formValue($value): string {
+    return is_string($value) ? trim($value) : '';
+}
+
+// Серверная валидация
+function validatePost(array $post): array {
+    $errors = [];
+
+    if (mb_strlen($post['title']) < 3) {
+        $errors['title'] =
+            'Заголовок должен содержать минимум 3 символа.';
+    } elseif (mb_strlen($post['title']) > 200) {
+        $errors['title'] =
+            'Заголовок не должен превышать 200 символов.';
+    }
+
+    if (mb_strlen($post['content']) < 20) {
+        $errors['content'] =
+            'Текст должен содержать минимум 20 символов.';
+    }
+
+    if (!array_key_exists(
+        $post['category'], getCategories()
+    )) {
+        $errors['category'] =
+            'Выберите допустимую категорию.';
+    }
+
+    return $errors;
+}
+
+// Лабораторная работа №12
+const PER_PAGE = 5;
+
+// Условия поиска и фильтрации
+function getPostFilters(string $q, string $category): array {
+    $where = ["p.status = 'published'"];
+    $params = [];
+
+    if ($q !== '') {
+        $where[] = 'MATCH(p.title, p.content) AGAINST (?)';
+        $params[] = $q;
+    }
+
+    if ($category !== '') {
+        $where[] = 'c.slug = ?';
+        $params[] = $category;
+    }
+
+    return [
+        implode(' AND ', $where),
+        $params
+    ];
+}
+
+// Получение записей с автором и категорией
+function getPostsWithMeta(
+    int $page,
+    string $q = '',
+    string $category = ''
+): array {
+
+    [$where, $params] = getPostFilters($q, $category);
+
+    $offset = ($page - 1) * PER_PAGE;
+
+    $sql = "
+        SELECT p.*,
+               u.username AS author_name,
+               c.name AS category_name,
+               c.slug AS category_slug
+        FROM posts p
+        LEFT JOIN users u ON u.id = p.user_id
+        LEFT JOIN categories c ON c.id = p.category_id
+        WHERE $where
+        ORDER BY p.created_at DESC, p.id DESC
+        LIMIT ? OFFSET ?
+    ";
+
+    $stmt = db()->prepare($sql);
+
+    $position = 1;
+
+    foreach ($params as $param) {
+        $stmt->bindValue(
+            $position++, $param, PDO::PARAM_STR
+        );
+    }
+
+    $stmt->bindValue(
+        $position++, PER_PAGE, PDO::PARAM_INT
+    );
+
+    $stmt->bindValue(
+        $position, $offset, PDO::PARAM_INT
+    );
+
+    $stmt->execute();
+
+    return $stmt->fetchAll();
+}
+
+// Количество записей с учётом фильтров
+function getTotalPostsCount(
+    string $q = '',
+    string $category = ''
+): int {
+
+    [$where, $params] = getPostFilters($q, $category);
+
+    $sql = "
+        SELECT COUNT(*)
+        FROM posts p
+        LEFT JOIN categories c ON c.id = p.category_id
+        WHERE $where
+    ";
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    return (int) $stmt->fetchColumn();
+}// Количество записей в каждой категории
+function getCategoryCounts(): array {
+
+    $sql = "
+        SELECT c.id, c.name, c.slug,
+               COUNT(p.id) AS cnt
+        FROM categories c
+        LEFT JOIN posts p
+            ON p.category_id = c.id
+            AND p.status = 'published'
+        GROUP BY c.id, c.name, c.slug
+        ORDER BY c.name
+    ";
+
+    return db()->query($sql)->fetchAll();
+}
+
+// Последние пять комментариев
+function getRecentComments(): array {
+
+    $sql = "
+        SELECT c.content, c.created_at,
+               p.title, p.id AS post_id
+        FROM comments c
+        JOIN posts p ON p.id = c.post_id
+        WHERE c.status = 'approved'
+          AND p.status = 'published'
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT 5
+    ";
+
+    return db()->query($sql)->fetchAll();
+}
+
+// Формирование адреса страницы
+function pageUrl(
+    int $page,
+    string $q = '',
+    string $category = ''
+): string {
+
+    $params = ['page' => $page];
+
+    if ($q !== '') {
+        $params['q'] = $q;
+    }
+
+    if ($category !== '') {
+        $params['category'] = $category;
+    }
+
+    return 'index.php?' . http_build_query($params);
+}
