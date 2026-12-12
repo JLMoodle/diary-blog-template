@@ -1,0 +1,1 @@
+EXPLAIN SELECT p.id, p.title FROM posts p JOIN categories c ON c.id = p.category_id WHERE p.status = 'published' ORDER BY p.created_at DESC LIMIT 5;
