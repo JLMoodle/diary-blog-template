@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой дневник — Главная</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+
+    <header>
+        <div class="brand">
+            <h1>Мой дневник</h1>
+            <p class="tagline">Учёба, шахматы, путешествия по Узбекистану и технологии</p>
+        </div>
+
+        <nav>
+            <a href="index.html" class="active">Главная</a>
+            <a href="about.html">О блоге</a>
+        </nav>
+    </header>
+
+    <div class="layout">
+        <main>
+            <section>
+                <h2>Последние записи</h2>
+                <div id="posts"></div>
+            </section>
+        </main>
+
+        <aside>
+            <h2>Категории</h2>
+            <ul id="categories">
+                <li><a href="#" data-category="" class="active">Все записи</a></li>
+                <li><a href="#" data-category="study">Учёба</a></li>
+                <li><a href="#" data-category="chess">Шахматы</a></li>
+                <li><a href="#" data-category="travel">Путешествия</a></li>
+                <li><a href="#" data-category="tech">Технологии</a></li>
+            </ul>
+        </aside>
+    </div>
+
+    <footer>
+        <p>&copy; <span id="year">2026</span> Мой дневник</p>
+        <p>Автор: Валентин Манахов</p>
+    </footer>
+
+</body>
+</html>
