@@ -7,6 +7,9 @@
 let posts = [];
 
 const categories = ['study', 'projects', 'tech'];
+const categoryNav = document.getElementById('categories');
+
+let currentCategory = '';
 
 /* ---------- 2. localStorage ---------- */
 const STORAGE_KEY = 'diary-blog-user-posts';
@@ -101,6 +104,13 @@ function filterByCategory(list, category) {
 
     return list.filter(post => post.category === category);
 }
+function renderFilteredPosts() {
+    const allPosts = [...userPosts, ...posts];
+
+    const filteredPosts = filterByCategory(allPosts, currentCategory);
+
+    renderPosts(sortPostsByDate(filteredPosts));
+}
 
 /* ---------- 5. Валидация формы ---------- */
 function validatePost(data) {
@@ -145,6 +155,25 @@ const yearEl = document.getElementById('year');
 if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
 let userPosts = loadUserPosts();
+if (categoryNav) {
+    categoryNav.addEventListener('click', (event) => {
+        const link = event.target.closest('a[data-category]');
+
+        if (!link) return;
+
+        event.preventDefault();
+
+        currentCategory = link.dataset.category;
+
+        categoryNav.querySelectorAll('a').forEach(item => {
+            item.classList.remove('active');
+        });
+
+        link.classList.add('active');
+
+        renderFilteredPosts();
+    });
+}
 
 async function init() {
     showLoading();
@@ -152,7 +181,7 @@ async function init() {
     try {
         posts = await loadPosts();
 
-        renderPosts([...userPosts, ...posts]);
+        renderFilteredPosts();
 
     } catch (error) {
         console.error('Ошибка загрузки записей:', error);
@@ -198,7 +227,7 @@ userPosts.unshift(newPost);
 
 saveUserPosts(userPosts);
 
-renderPosts([...userPosts, ...posts]);
+renderFilteredPosts();
   form.reset();
   clearErrors();
 
