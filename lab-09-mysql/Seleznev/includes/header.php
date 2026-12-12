@@ -17,6 +17,5 @@
     <h1>Мой дневник</h1>
     <nav>
       <a href="index.php">Главная</a>
-      <a href="/posts/add.php">Новая запись</a>
     </nav>
   </header>
