@@ -1,9 +1,18 @@
-# Лабораторная работа №10 — MySQL: схема БД, связи, ключи, ограничения
+# Лабораторная работа №10 — MariaDB: схема БД, связи, ключи, ограничения
 
 **Тема:** проектирование нормализованной схемы.
 **Цель:** спроектировать и реализовать полную схему блога: таблицы `users`, `categories`,
 `posts`, `comments` с первичными/внешними ключами, `UNIQUE`-ограничениями, индексами и
 правилами удаления.
+
+## Целевая среда и проверка
+
+- **СУБД:** MariaDB 10.4.32 (XAMPP).
+- **Кодировка:** utf8mb4.
+- **База данных:** diary_db.
+- **Проверка версии:** выполнен запрос `SELECT VERSION() AS db_version, @@version_comment AS db_engine;`. Получен результат `10.4.32-MariaDB`.
+- **Совместимость:** схема использует синтаксис MariaDB 10.4, включая `ADD COLUMN IF NOT EXISTS`. Она рассчитана на продолжение лабораторной №9: существующая таблица `posts` расширяется новыми полями, а не создаётся заново.
+- **Повторный запуск:** предусмотрены проверки существования столбцов, индексов и внешних ключей, чтобы избежать повторного добавления уже созданных объектов.
 
 ## Чек-лист (что реализовать)
 
@@ -32,35 +41,15 @@
 - FULLTEXT — полнотекстовый поиск (в лабе 12 подключим MATCH…AGAINST).
   https://dev.mysql.com/doc/refman/8.0/en/fulltext-search.html
 
-## Пошаговая инструкция
+## Реализация и проверка
 
-1. Откройте `database/schema.sql`. Там уже есть таблица `posts` (из лабы 9) — не удаляйте её,
-   а добавляйте остальные; для повторного импорта используйте `CREATE TABLE IF NOT EXISTS`.
-2. Добавьте `users`: `id` PK AUTO_INCREMENT, `username` (UNIQUE, NOT NULL), `email` (UNIQUE,
-   NOT NULL), `password_hash` NOT NULL, `role`. `AUTO_INCREMENT` стартует с 1 автоматически.
-3. Добавьте `categories`: `id` PK, `name`, `slug` (UNIQUE — по нему делаем красивые URL).
-4. Подключите связи:
-   ```sql
-   ALTER TABLE posts
-     ADD COLUMN user_id INT UNSIGNED NULL,
-     ADD COLUMN category_id INT UNSIGNED NULL,
-     ADD CONSTRAINT fk_posts_user FOREIGN KEY (user_id) REFERENCES users(id)
-       ON DELETE SET NULL ON UPDATE CASCADE,
-     ADD CONSTRAINT fk_posts_category FOREIGN KEY (category_id) REFERENCES categories(id)
-       ON DELETE SET NULL ON UPDATE CASCADE;
-   ```
-   Объясните в комментарии: почему для авторов/категорий `SET NULL`, а для комментариев ниже `CASCADE`.
-5. Создайте `comments`: `id` PK, `post_id` (FK→posts **ON DELETE CASCADE** — комментарий не
-   может жить без записи), `user_id` (FK→users), `content`, `created_at`.
-6. Индексы и ограничения:
-   ```sql
-   ALTER TABLE posts
-     ADD INDEX idx_posts_created (created_at),
-     ADD FULLTEXT INDEX ft_posts_search (title, content);
-   ALTER TABLE comments ADD INDEX idx_comments_post (post_id);
-   ```
-7. Прогоните `mysql -u root -p < database/schema.sql` — без ошибок.
-8. Проверьте в phpMyAdmin структуру: связи с «каскадами» видны на вкладке «Отношения».
+1. Создана база данных `diary_db` с кодировкой `utf8mb4`.
+2. Созданы таблицы `users`, `categories` и `comments`. Существующая таблица `posts` из лабораторной №9 расширена дополнительными полями.
+3. В таблицу `posts` добавлены поля `slug`, `status`, `user_id` и `category_id`.
+4. Для публикаций и комментариев настроены внешние ключи с правилами `ON DELETE SET NULL` и `ON DELETE CASCADE`.
+5. Добавлены уникальные и обычные индексы, а также FULLTEXT-индекс по `title` и `content`.
+6. Для повторного запуска предусмотрены проверки существования столбцов, индексов и внешних ключей.
+7. Выполнена проверка структуры базы данных в phpMyAdmin на MariaDB 10.4.32.
 
 ## Самопроверка
 
