@@ -41,3 +41,28 @@ function getPost(int $id): ?array
     $post = $stmt->fetch();
     return $post ?: null;
 }
+
+/**
+ * Читает id из query-строки: только целое число > 0, иначе 0.
+ * "abc", "-5", "1.5", "0" и отсутствие параметра дают 0 (такой записи нет).
+ */
+function postIdFromQuery(): int
+{
+    $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    return $id === false || $id === null ? 0 : $id;
+}
+
+/**
+ * Честная страница 404: статус ставится до вывода HTML, затем exit.
+ * Вызывается ДО любых изменений данных (UPDATE/DELETE) и для GET, и для POST.
+ */
+function abortNotFound(): never
+{
+    http_response_code(404);
+    $pageTitle = 'Не найдено';
+    require __DIR__ . '/header.php';
+    echo '<main class="layout"><section><h2>Запись не найдена</h2>';
+    echo '<p><a href="' . BASE_URL . 'posts/index.php">К списку записей</a></p></section></main>';
+    require __DIR__ . '/footer.php';
+    exit;
+}

@@ -8,10 +8,12 @@
 
 require dirname(__DIR__) . '/includes/functions.php';
 
-$id = (int) ($_GET['id'] ?? 0);
-
-$pageTitle = 'Удаление';
-require dirname(__DIR__) . '/includes/header.php';
+// Запись проверяется ДО разбора метода: неверный id даёт 404 и на GET, и на POST.
+$id   = postIdFromQuery();
+$post = $id > 0 ? getPost($id) : null;
+if ($post === null) {
+    abortNotFound();
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt = db()->prepare('DELETE FROM posts WHERE id = ?');
@@ -21,13 +23,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-$post = getPost($id);
-if ($post === null) {
-    http_response_code(404);
-    echo '<main class="layout"><h2>Запись не найдена</h2></main>';
-    require dirname(__DIR__) . '/includes/footer.php';
-    exit;
-}
+$pageTitle = 'Удаление';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>

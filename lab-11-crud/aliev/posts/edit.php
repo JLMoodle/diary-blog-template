@@ -3,17 +3,23 @@
  * posts/edit.php — редактирование записи (UPDATE, лаба 11).
  * GET: форма предзаполнена данными из БД (или из $_POST после ошибки).
  * POST: UPDATE по id и редирект на view (PRG).
+ * Запись ищется ДО разбора метода: неверный id даёт 404 и на GET, и на POST,
+ * а UPDATE для несуществующей записи не выполняется вообще.
  */
 
 require dirname(__DIR__) . '/includes/functions.php';
 
-$id = (int) ($_GET['id'] ?? 0);
+$id   = postIdFromQuery();
+$post = $id > 0 ? getPost($id) : null;
+if ($post === null) {
+    abortNotFound();
+}
 
 $pageTitle = 'Редактирование';
 require dirname(__DIR__) . '/includes/header.php';
 
 $errors = [];
-$old = ['title' => '', 'content' => ''];
+$old = ['title' => $post['title'], 'content' => $post['content']];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old['title']   = trim($_POST['title'] ?? '');
@@ -33,16 +39,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: view.php?id=' . $id);
         exit;
     }
-} else {
-    $post = getPost($id);
-    if ($post === null) {
-        http_response_code(404);
-        echo '<main class="layout"><h2>Запись не найдена</h2></main>';
-        require dirname(__DIR__) . '/includes/footer.php';
-        exit;
-    }
-    $old['title']   = $post['title'];
-    $old['content'] = $post['content'];
 }
 ?>
 <main class="layout">

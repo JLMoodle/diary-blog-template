@@ -4,6 +4,9 @@
 -- Файл пере-импортируется без ошибок (IF NOT EXISTS / IGNORE).
 -- ============================================================
 
+-- Кодировка клиента задана явно: импорт работает независимо от локали терминала.
+SET NAMES utf8mb4;
+
 CREATE DATABASE IF NOT EXISTS diary_db
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
