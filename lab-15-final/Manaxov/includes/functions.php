@@ -236,27 +236,78 @@ function pageUrl(string $base, int $page, string $q, string $category): string
 }
 
 /**
- * Список ВСЕХ записей (с черновиками) постранично — для posts/index.php.
+ * Политика чтения черновиков (замечание MAN-01).
+ * Читать запись можно, если она опубликована, или если читатель — её автор,
+ * или администратор. Это отдельная проверка от canModify(): право ЧИТАТЬ
+ * черновик и право МЕНЯТЬ запись совпадают по кругу лиц, но проверяются
+ * в разных местах (список, просмотр) и не должны зависеть друг от друга.
+ */
+function isAdmin(): bool
+{
+    return isLoggedIn() && ($_SESSION['role'] ?? '') === 'admin';
+}
+
+function canViewPost(array $post): bool
+{
+    if (($post['status'] ?? '') === 'published') {
+        return true;
+    }
+    if (isAdmin()) {
+        return true;
+    }
+    return isLoggedIn() && $post['user_id'] !== null && (int) $post['user_id'] === currentUserId();
+}
+
+/**
+ * Условие WHERE для списков с той же политикой, что и canViewPost():
+ * гость видит только published, автор — ещё и свои черновики, админ — всё.
+ * Возвращает [фрагмент SQL, параметры].
+ */
+function visiblePostsWhere(): array
+{
+    if (isAdmin()) {
+        return ['1 = 1', []];
+    }
+    if (isLoggedIn()) {
+        return ["(p.status = 'published' OR p.user_id = ?)", [currentUserId()]];
+    }
+    return ["p.status = 'published'", []];
+}
+
+/**
+ * Список записей постранично для posts/index.php.
+ * Черновики попадают в список только по политике visiblePostsWhere().
  */
 function getAllPostsPage(int $page, int $perPage): array
 {
+    [$where, $params] = visiblePostsWhere();
     $stmt = db()->prepare(
-        'SELECT p.id, p.user_id, p.title, p.content, p.status, p.created_at, c.name AS category_name
+        "SELECT p.id, p.user_id, p.title, p.content, p.status, p.created_at, c.name AS category_name
          FROM posts p JOIN categories c ON c.id = p.category_id
+         WHERE $where
          ORDER BY p.created_at DESC, p.id DESC
-         LIMIT ? OFFSET ?'
+         LIMIT ? OFFSET ?"
     );
-    $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
-    $stmt->bindValue(2, max(0, ($page - 1) * $perPage), PDO::PARAM_INT);
+    $i = 1;
+    foreach ($params as $value) {
+        $stmt->bindValue($i++, $value, PDO::PARAM_INT);
+    }
+    $stmt->bindValue($i++, $perPage, PDO::PARAM_INT);
+    $stmt->bindValue($i, max(0, ($page - 1) * $perPage), PDO::PARAM_INT);
     $stmt->execute();
     return $stmt->fetchAll();
 }
 
+/**
+ * Количество записей для пагинации — с тем же фильтром, что и список.
+ */
 function getAllPostsCount(): int
 {
-    return (int) db()->query('SELECT COUNT(*) FROM posts')->fetchColumn();
+    [$where, $params] = visiblePostsWhere();
+    $stmt = db()->prepare("SELECT COUNT(*) FROM posts p WHERE $where");
+    $stmt->execute($params);
+    return (int) $stmt->fetchColumn();
 }
-
 /**
  * Статусы записи (ENUM posts.status из лабы 10): значение => подпись.
  */

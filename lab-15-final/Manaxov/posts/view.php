@@ -2,13 +2,15 @@
 /**
  * posts/view.php?id=N — READ одной записи (лаба 11).
  * Несуществующий id -> 404 и понятное сообщение, страница не падает.
+ * Чужой черновик для гостя/другого пользователя -> тоже 404 (MAN-01):
+ * так страница не выдаёт ни текст, ни сам факт существования черновика.
  */
 
 require dirname(__DIR__) . '/includes/functions.php';
 
 $id   = (int) ($_GET['id'] ?? 0);
 $post = getPost($id);
-if ($post === null) {
+if ($post === null || !canViewPost($post)) {
     notFound();
 }
 

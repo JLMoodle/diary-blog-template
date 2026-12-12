@@ -66,5 +66,55 @@ check('выход через GET запрещён (405)', $code === 405);
 [$code, $body] = request('GET', "$base/.env");
 check('файл .env не отдаётся как статика', !str_contains($body, 'DB_PASS='));
 
+// ---------- Черновики (MAN-01): гость не видит, владелец и админ видят ----------
+// Используются демо-аккаунты из database/schema.sql (пароль diary2026).
+function login(string $base, string $email, string $password): ?string
+{
+    [, $body, $cookie] = request('GET', "$base/users/login.php");
+    preg_match('/name="csrf_token" value="([0-9a-f]+)"/', $body, $m);
+    [$code, , $newCookie] = request('POST', "$base/users/login.php",
+        ['csrf_token' => $m[1] ?? '', 'email' => $email, 'password' => $password], $cookie);
+    return $code === 302 ? ($newCookie ?? $cookie) : null;
+}
+function csrfFrom(string $body): string
+{
+    preg_match('/name="csrf_token" value="([0-9a-f]+)"/', $body, $m);
+    return $m[1] ?? '';
+}
+
+$draftTitle = 'Черновик smoke-теста ' . bin2hex(random_bytes(3));
+$owner = login($base, 'guest@example.com', 'diary2026');
+check('вход автора (guest@example.com)', $owner !== null);
+if ($owner !== null) {
+    [, $body] = request('GET', "$base/posts/add.php", [], $owner);
+    [$code] = request('POST', "$base/posts/add.php", [
+        'csrf_token' => csrfFrom($body), 'title' => $draftTitle, 'category' => 'study',
+        'status' => 'draft', 'content' => 'Текст черновика, который не должен видеть гость.',
+    ], $owner);
+    check('автор создаёт черновик (302)', $code === 302);
+
+    [, $list] = request('GET', "$base/posts/index.php", [], $owner);
+    preg_match('/view\.php\?id=(\d+)">' . preg_quote($draftTitle, '/') . '/u', $list, $m);
+    $draftId = (int) ($m[1] ?? 0);
+    check('владелец видит свой черновик в списке', $draftId > 0);
+
+    [$code, $body] = request('GET', "$base/posts/view.php?id=$draftId", [], $owner);
+    check('владелец открывает свой черновик (200)', $code === 200 && str_contains($body, $draftTitle));
+
+    [, $guestList] = request('GET', "$base/posts/index.php");
+    check('гость не видит черновик в списке', !str_contains($guestList, $draftTitle));
+
+    [$code, $body] = request('GET', "$base/posts/view.php?id=$draftId");
+    check('гость получает 404 по прямой ссылке на черновик', $code === 404 && !str_contains($body, $draftTitle));
+
+    $admin = login($base, 'valentin@example.com', 'diary2026');
+    [$code] = request('GET', "$base/posts/view.php?id=$draftId", [], $admin);
+    check('администратор открывает черновик (200)', $admin !== null && $code === 200);
+
+    [, $body] = request('GET', "$base/posts/delete.php?id=$draftId", [], $owner);
+    [$code] = request('POST', "$base/posts/delete.php", ['csrf_token' => csrfFrom($body), 'id' => $draftId], $owner);
+    check('тестовый черновик удалён (302)', $code === 302);
+}
+
 echo PHP_EOL . ($failed === 0 ? 'Все проверки пройдены.' : "Провалено проверок: $failed") . PHP_EOL;
 exit($failed === 0 ? 0 : 1);
