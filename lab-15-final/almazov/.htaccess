@@ -1,0 +1,9 @@
+# Apache (XAMPP): закрываем служебные файлы и папки, если сайт открыт через http://localhost/…
+Options -Indexes
+<FilesMatch "^\.|\.(sql|md|env|log|ini)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^(includes|database|tools|tests)(/|$) - [F,L]
+</IfModule>
