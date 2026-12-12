@@ -54,7 +54,7 @@ function createPostElement(post) {
 /* ---------- 4. Рендер ---------- */
 function renderPosts(list) {
   const container = document.getElementById('posts');
-  container.innerHTML = ''; // Очищаем контейнер перед выводом (безопасно, т.к. это не текст записи)
+  container.innerHTML = ''; 
   
   if (list.length === 0) {
     const empty = document.createElement('p');
@@ -76,7 +76,7 @@ function validatePost(data) {
 }
 
 function showErrors(errors) {
-  clearErrors(); // Сначала убираем старые ошибки
+  clearErrors(); 
   
   if (errors.title) {
     const err = document.createElement('p');
@@ -157,15 +157,15 @@ form.addEventListener('submit', (event) => {
     author: 'Erkulov'
   };
 
-  // Добавляем в начало массива posts
-  posts.unshift(newPost);
-
-  // Сохраняем в localStorage
+  // 1. Сохраняем в localStorage
   const savedPosts = loadUserPosts();
   savedPosts.unshift(newPost);
   saveUserPosts(savedPosts);
 
-  // Перерисовываем и очищаем форму
-  renderPosts(posts);
+  // 2. Рендерим объединенный список (сохраненные + базовые)
+  const updatedUserPosts = loadUserPosts();
+  renderPosts([...updatedUserPosts, ...posts]);
+  
+  // 3. Очищаем форму
   form.reset();
 });
