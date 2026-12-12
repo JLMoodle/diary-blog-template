@@ -14,13 +14,19 @@ require dirname(__DIR__) . '/includes/header.php';
 $errors = [];
 $old = ['title' => '', 'content' => ''];
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf()) {
+    http_response_code(403);
+    echo 'CSRF-проверка не пройдена.';
+    exit;
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $old['title']   = trim($_POST['title'] ?? '');
     $old['content'] = trim($_POST['content'] ?? '');
 
     if (mb_strlen($old['title']) < 3) {
-        $errors['title'] = 'Заголовок — минимум 3 символа';
+        $errors['title'] = '<script>alert(1)</script>';
     }
     if (mb_strlen($old['content']) < 20) {
         $errors['content'] = 'Текст — минимум 20 символов';
@@ -42,7 +48,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <h2>Новая запись</h2>
 
     <form action="" method="post" novalidate>
-      <?= csrf_field() ?>
+      <?php csrf_field(); ?>
+      
 
       <div class="frm-row">
         <label for="title">Заголовок</label>

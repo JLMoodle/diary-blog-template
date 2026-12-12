@@ -3,7 +3,7 @@
  * includes/functions.php — вспомогательные функции (лабы 7–14).
  * Здесь же: работа с БД (лабы 11–12), сессии и CSRF (лаба 14).
  */
-
+session_start();
 require_once __DIR__ . '/db.php';
 
 // Сессия нужна и для авторизации, и для CSRF — запускаем ДО любого вывода.
@@ -145,7 +145,7 @@ function csrf_token(): string
 
 function csrf_field(): string
 {
-    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+    echo '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
 }
 
 function verify_csrf(): bool
