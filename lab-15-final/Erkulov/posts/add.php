@@ -1,6 +1,11 @@
 <?php
 require __DIR__ . '/../includes/functions.php';
 
+if (empty($_SESSION['user_id'])) {
+    header('Location: ../users/login.php');
+    exit;
+}
+
 $errors = [];
 $old = ['title' => '', 'content' => ''];
 
@@ -35,7 +40,7 @@ require __DIR__ . '/../includes/header.php';
 <main class="layout">
     <h2>Добавить запись</h2>
     <form action="" method="post">
-        <?php csrf_field(); ?>
+        <?= csrf_field() ?>
         <div class="frm-row">
             <label for="title">Заголовок</label>
             <input type="text" id="title" name="title" value="<?= e($old['title']) ?>">

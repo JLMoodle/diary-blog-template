@@ -50,6 +50,14 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
         <time datetime="<?= e($post['created_at']) ?>"><?= e($post['created_at']) ?></time>
         <p><?= e(mb_strimwidth($post['content'], 0, 200, '…')) ?></p>
         <span class="category"><?= e($post['category_name'] ?? '') ?> · <?= e($post['author_name'] ?? '') ?></span>
+        
+        <div class="actions">
+            <a href="posts/view.php?id=<?= (int) $post['id'] ?>">Читать</a>
+            <?php if (!empty($_SESSION['user_id'])): ?>
+                <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
+                <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+            <?php endif; ?>
+        </div>
       </article>
     <?php endforeach; ?>
 

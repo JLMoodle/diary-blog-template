@@ -33,7 +33,7 @@ require __DIR__ . '/../includes/header.php';
     <h2>Вход</h2>
     <?php if ($error): ?><p class="error"><?= e($error) ?></p><?php endif; ?>
     <form action="" method="post">
-        <?php csrf_field(); ?>
+        <?= csrf_field() ?>
         <div class="frm-row">
             <label for="email">Email</label>
             <input type="email" id="email" name="email" required>
