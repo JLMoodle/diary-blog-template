@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мой дневник — Главная</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="site-title">Мой дневник</h1>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="index.html" class="active">Главная</a>
+        <a href="about.html">О блоге</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container layout">
+    <main class="content">
+      <section aria-labelledby="latest-posts">
+        <h2 id="latest-posts" class="section-title">Последние записи</h2>
+
+        <article class="post-card">
+          <h3>Разбираюсь с Git и ветками в учебном репозитории</h3>
+          <time datetime="2026-12-13">13 декабря 2026</time>
+          <p>Настроил структуру проекта, разобрался с коммитами и подготовил основу для следующих лабораторных работ.</p>
+          <a href="#post-1" class="read-more">Читать далее</a>
+        </article>
+
+        <article class="post-card">
+          <h3>Семантический HTML5 и аккуратная разметка</h3>
+          <time datetime="2026-12-10">10 декабря 2026</time>
+          <p>Собрал каркас страниц из осмысленных блоков вместо бесконечных пустых контейнеров.</p>
+          <a href="#post-2" class="read-more">Читать далее</a>
+        </article>
+
+        <article class="post-card">
+          <h3>Стили, сетки и адаптив под телефон</h3>
+          <time datetime="2026-12-13">13 декабря 2026</time>
+          <p>Добавил CSS-переменные, раскладку с сайдбаром и проверку отображения на разных ширинах экрана.</p>
+          <a href="#post-3" class="read-more">Читать далее</a>
+        </article>
+      </section>
+    </main>
+
+    <aside class="sidebar" aria-labelledby="categories-title">
+      <h2 id="categories-title">Категории</h2>
+      <ul class="category-list">
+        <li><a href="#study">study</a></li>
+        <li><a href="#tech">tech</a></li>
+        <li><a href="#life">life</a></li>
+        <li><a href="#hobby">hobby</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Мой дневник</p>
+    </div>
+  </footer>
+</body>
+</html>
