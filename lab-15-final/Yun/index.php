@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/includes/functions.php';
@@ -115,6 +114,7 @@ require __DIR__ . '/includes/header.php';
                     </p>
 
                     
+
 <div class="post-actions">
 
     <a data-action="view"
@@ -122,18 +122,23 @@ require __DIR__ . '/includes/header.php';
         Читать
     </a>
 
-    <a data-action="edit"
-       href="posts/edit.php?id=<?= e((string) $post['id']) ?>">
-        Изменить
-    </a>
+    <?php if (canEditPost($post)): ?>
 
-    <a data-action="delete"
-       class="delete-link"
-       href="posts/delete.php?id=<?= e((string) $post['id']) ?>">
-        Удалить
-    </a>
+        <a data-action="edit"
+           href="posts/edit.php?id=<?= e((string) $post['id']) ?>">
+            Изменить
+        </a>
+
+        <a data-action="delete"
+           class="delete-link"
+           href="posts/delete.php?id=<?= e((string) $post['id']) ?>">
+            Удалить
+        </a>
+
+    <?php endif; ?>
 
 </div>
+
 
 
                 </article>

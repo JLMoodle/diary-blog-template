@@ -1,4 +1,3 @@
-
 <?php
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -22,30 +21,38 @@ function e(?string $value): string {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-// Получение всех записей
+
+// Получение всех опубликованных записей
 function getPosts(): array {
-    $stmt = db()->query(
-        'SELECT * FROM posts ORDER BY created_at DESC'
-    );
 
-    $posts = $stmt->fetchAll();
+    $sql = "
+        SELECT p.*,
+               p.created_at AS date,
+               COALESCE(u.username, 'Без автора') AS author
+        FROM posts p
+        LEFT JOIN users u ON u.id = p.user_id
+        WHERE p.status = 'published'
+        ORDER BY p.created_at DESC, p.id DESC
+    ";
 
-    foreach ($posts as &$post) {
-        $post['date'] = $post['created_at'];
-        $post['author'] = 'Yun';
-    }
-
-    unset($post);
-
-    return $posts;
+    return db()->query($sql)->fetchAll();
 }
+
 
 // Получение одной записи
 function getPost(int $id): ?array {
-    $stmt = db()->prepare(
-        'SELECT * FROM posts WHERE id = ?'
-    );
 
+    $sql = "
+        SELECT p.*,
+               p.created_at AS date,
+               COALESCE(u.username, 'Без автора') AS author,
+               u.username AS author_name
+        FROM posts p
+        LEFT JOIN users u ON u.id = p.user_id
+        WHERE p.id = ?
+    ";
+
+    $stmt = db()->prepare($sql);
     $stmt->execute([$id]);
 
     $post = $stmt->fetch();
@@ -76,15 +83,22 @@ function getCategoryId(string $slug): ?int {
     return $id === false ? null : (int) $id;
 }
 
+
 // CREATE — добавление записи
 function addPost(array $post): int {
+
+    require_login();
+
+    $userId = (int) $_SESSION['user_id'];
+
     $categoryId = getCategoryId($post['category']);
     $slug = 'post-' . bin2hex(random_bytes(8));
 
     $stmt = db()->prepare(
         'INSERT INTO posts
-        (title, content, category, category_id, slug, status)
-        VALUES (?, ?, ?, ?, ?, ?)'
+        (title, content, category, category_id,
+         slug, status, user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)'
     );
 
     $stmt->execute([
@@ -93,7 +107,8 @@ function addPost(array $post): int {
         $post['category'],
         $categoryId,
         $slug,
-        'published'
+        'published',
+        $userId
     ]);
 
     return (int) db()->lastInsertId();
@@ -176,14 +191,28 @@ function validatePost(array $post): array {
 // Лабораторная работа №12
 const PER_PAGE = 5;
 
-// Условия поиска и фильтрации
 function getPostFilters(string $q, string $category): array {
     $where = ["p.status = 'published'"];
     $params = [];
 
+    $q = trim($q);
+
     if ($q !== '') {
-        $where[] = 'MATCH(p.title, p.content) AGAINST (?)';
+        $pattern = '%' . strtr($q, [
+            '!' => '!!',
+            '%' => '!%',
+            '_' => '!_'
+        ]) . '%';
+
+        $where[] = "(
+            MATCH(p.title, p.content) AGAINST (?)
+            OR p.title LIKE ? ESCAPE '!'
+            OR p.content LIKE ? ESCAPE '!'
+        )";
+
         $params[] = $q;
+        $params[] = $pattern;
+        $params[] = $pattern;
     }
 
     if ($category !== '') {
@@ -378,6 +407,76 @@ function require_login(): void {
     if (!is_logged_in()) {
 
         header('Location: ../users/login.php');
+        exit;
+    }
+}
+
+
+// Получение ID текущего пользователя
+function currentUserId(): ?int {
+
+    return is_logged_in()
+        ? (int) $_SESSION['user_id']
+        : null;
+}
+
+
+// Проверка роли администратора
+function isAdmin(): bool {
+
+    $userId = currentUserId();
+
+    if ($userId === null) {
+        return false;
+    }
+
+    $stmt = db()->prepare(
+        'SELECT role FROM users WHERE id = ?'
+    );
+
+    $stmt->execute([$userId]);
+
+    return $stmt->fetchColumn() === 'admin';
+}
+
+
+// Проверка права изменять запись
+function canEditPost(array $post): bool {
+
+    $userId = currentUserId();
+
+    if ($userId === null) {
+        return false;
+    }
+
+    if ($userId === (int) ($post['user_id'] ?? 0)) {
+        return true;
+    }
+
+    return isAdmin();
+}
+
+
+// Проверка права просмотра записи
+function canViewPost(array $post): bool {
+
+    if ($post['status'] === 'published') {
+        return true;
+    }
+
+    return canEditPost($post);
+}
+
+
+// Запрет изменения чужой записи
+function requirePostEdit(array $post): void {
+
+    if (!canEditPost($post)) {
+
+        http_response_code(403);
+
+        echo '403 — У вас нет прав на изменение этой записи.';
+
         exit;
     }
 }

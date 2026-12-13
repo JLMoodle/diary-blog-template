@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../includes/functions.php';
@@ -18,6 +17,9 @@ if (!$post) {
     http_response_code(404);
     exit('404 — Запись не найдена');
 }
+
+// Проверяем право на удаление
+requirePostEdit($post);
 
 // Удаляем запись только после подтверждения
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

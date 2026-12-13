@@ -113,7 +113,7 @@ function createPostElement(post) {
     image.loading = 'lazy';
     image.width = 800;
     image.height = 200;
-    
+
     const title = createElement('h3', '', post.title);
 
     const date = post.created_at
@@ -142,11 +142,20 @@ function createPostElement(post) {
 
     const actions = createElement('div', 'post-actions');
 
+
     const links = [
-        ['view', 'Читать'],
-        ['edit', 'Изменить'],
-        ['delete', 'Удалить']
+        ['view', 'Читать']
     ];
+
+    // Изменение и удаление доступны только
+    // владельцу записи или администратору
+    if (post.can_edit === true) {
+        links.push(
+            ['edit', 'Изменить'],
+            ['delete', 'Удалить']
+        );
+    }
+
 
     links.forEach(([action, text]) => {
 
@@ -305,7 +314,10 @@ async function loadPosts() {
 
         const response = await fetch(
             'api/posts.php?' + params.toString(),
-            { signal: requestController.signal }
+            {
+               signal: requestController.signal,
+               cache: 'no-store'
+            }
         );
 
         if (!response.ok) {

@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../includes/functions.php';
@@ -17,6 +16,9 @@ if (!$post) {
     http_response_code(404);
     exit('404 — Запись не найдена');
 }
+
+// Проверяем право на редактирование
+requirePostEdit($post);
 
 $categories = getCategories();
 $errors = [];

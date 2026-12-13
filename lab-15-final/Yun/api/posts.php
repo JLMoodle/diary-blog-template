@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/../includes/functions.php';
@@ -18,8 +17,16 @@ try {
 
     $page = min($page, $totalPages);
 
+
     // Получаем записи из базы данных
     $posts = getPostsWithMeta($page, $q, $category);
+
+    // Определяем права текущего пользователя
+    foreach ($posts as &$post) {
+        $post['can_edit'] = canEditPost($post);
+    }
+
+    unset($post);
 
     // Формируем JSON-ответ
     echo json_encode([
