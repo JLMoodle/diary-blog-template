@@ -31,9 +31,9 @@ function getPosts(): array
 
 /**
  * Записи вместе с автором и категорией ОДНИМ SQL (лаба 12):
- * JOIN + пагинация LIMIT/OFFSET. Ограничения передаются как int-параметры.
+ * JOIN + пагинация LIMIT/OFFSET + необязательный фильтр по slug категории.
  */
-function getPostsWithMeta(int $page): array
+function getPostsWithMeta(int $page, string $category = ''): array
 {
     $perPage = POSTS_PER_PAGE;
     $offset  = max(0, ($page - 1) * $perPage);
@@ -45,22 +45,33 @@ function getPostsWithMeta(int $page): array
          JOIN users u      ON u.id = p.user_id
          JOIN categories c ON c.id = p.category_id
          WHERE p.status = "published"
+           AND (? = "" OR c.slug = ?)
          ORDER BY p.created_at DESC
          LIMIT ? OFFSET ?'
     );
-    $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
-    $stmt->bindValue(2, $offset, PDO::PARAM_INT);
+    $stmt->bindValue(1, $category);
+    $stmt->bindValue(2, $category);
+    $stmt->bindValue(3, $perPage, PDO::PARAM_INT);
+    $stmt->bindValue(4, $offset, PDO::PARAM_INT);
     $stmt->execute();
 
     return $stmt->fetchAll();
 }
 
 /**
- * Общее число опубликованных записей (для расчёта числа страниц).
+ * Число опубликованных записей (для расчёта числа страниц),
+ * с тем же необязательным фильтром по категории.
  */
-function getTotalPostsCount(): int
+function getTotalPostsCount(string $category = ''): int
 {
-    $stmt = db()->query('SELECT COUNT(*) FROM posts WHERE status = "published"');
+    $stmt = db()->prepare(
+        'SELECT COUNT(*)
+         FROM posts p
+         JOIN categories c ON c.id = p.category_id
+         WHERE p.status = "published"
+           AND (? = "" OR c.slug = ?)'
+    );
+    $stmt->execute([$category, $category]);
     return (int) $stmt->fetchColumn();
 }
 
@@ -98,10 +109,10 @@ function getRecentComments(int $limit = 5): array
 }
 
 /**
- * Полнотекстовый поиск по title/content (лаба 12, индекс из лабы 10).
- * Возвращает пустой массив, если индекс не создан.
+ * Полнотекстовый поиск по title/content (лаба 12, индекс из лабы 10)
+ * с необязательным фильтром по категории.
  */
-function searchPosts(string $q): array
+function searchPosts(string $q, string $category = ''): array
 {
     $stmt = db()->prepare(
         "SELECT p.id, p.title, p.content, p.created_at,
@@ -111,8 +122,9 @@ function searchPosts(string $q): array
          JOIN categories c ON c.id = p.category_id
          WHERE p.status = 'published'
            AND MATCH(p.title, p.content) AGAINST (?)
+           AND (? = '' OR c.slug = ?)
          ORDER BY p.created_at DESC"
     );
-    $stmt->execute([$q]);
+    $stmt->execute([$q, $category, $category]);
     return $stmt->fetchAll();
 }
