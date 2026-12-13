@@ -1,0 +1,71 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/db.php';
+
+function e(?string $value): string
+{
+    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+function getCategories(): array
+{
+    $stmt = db()->query('SELECT id, slug, name FROM categories ORDER BY name ASC');
+    return $stmt->fetchAll();
+}
+
+function getPublishedPosts(string $q = '', string $categorySlug = ''): array
+{
+    $sql = 'SELECT
+                p.id,
+                p.title,
+                p.content,
+                p.status,
+                p.created_at,
+                c.slug AS category_slug,
+                c.name AS category_name,
+                u.username AS author_name
+            FROM posts p
+            INNER JOIN categories c ON c.id = p.category_id
+            LEFT JOIN users u ON u.id = p.user_id
+            WHERE p.status = :status';
+
+    $params = [
+        ':status' => 'published',
+    ];
+
+    if ($categorySlug !== '') {
+        $sql .= ' AND c.slug = :category_slug';
+        $params[':category_slug'] = $categorySlug;
+    }
+
+    if ($q !== '') {
+        $sql .= ' AND (p.title LIKE :q_title OR p.content LIKE :q_content)';
+        $like = '%' . $q . '%';
+        $params[':q_title'] = $like;
+        $params[':q_content'] = $like;
+    }
+
+    $sql .= ' ORDER BY p.created_at DESC, p.id DESC';
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll();
+}
+
+function createPublishedPost(int $categoryId, string $title, string $content, int $userId = 1): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO posts (category_id, user_id, title, content, status)
+         VALUES (:category_id, :user_id, :title, :content, :status)'
+    );
+
+    $stmt->execute([
+        ':category_id' => $categoryId,
+        ':user_id' => $userId,
+        ':title' => $title,
+        ':content' => $content,
+        ':status' => 'published',
+    ]);
+}
