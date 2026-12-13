@@ -1,7 +1,7 @@
 <?php
 /**
  * index.php — главная с JOIN, счётчиками категорий, поиском через FULLTEXT
- * и пагинацией (лаба 12). Фильтры (q, page) не теряются между страницами.
+ * и пагинацией (лаба 12). Фильтры (q, category, page) не теряются между страницами.
  */
 
 require __DIR__ . '/includes/functions.php';
@@ -9,30 +9,37 @@ require __DIR__ . '/includes/functions.php';
 $pageTitle = 'Главная';
 require __DIR__ . '/includes/header.php';
 
-$page = max(1, (int) ($_GET['page'] ?? 1));
-$q    = trim($_GET['q'] ?? '');
+$page     = max(1, (int) ($_GET['page'] ?? 1));
+$q        = trim($_GET['q'] ?? '');
+$category = trim($_GET['category'] ?? '');
 
 if ($q !== '') {
-    $posts = searchPosts($q);
+    $posts = searchPosts($q, $category);
     $total = count($posts);
     $pages = 1;
 } else {
-    $posts = getPostsWithMeta($page);
-    $total = getTotalPostsCount();
+    $posts = getPostsWithMeta($page, $category);
+    $total = getTotalPostsCount($category);
     $pages = max(1, (int) ceil($total / POSTS_PER_PAGE));
 }
 
 $categoryCounts = getCategoryCounts();
 $recentComments = getRecentComments();
 
-// Строка запроса для сохранения фильтров в ссылках пагинации.
-$queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
+// Строка запроса для сохранения фильтров (q, category) в ссылках пагинации.
+$params = [];
+if ($q !== '')        { $params['q'] = $q; }
+if ($category !== '') { $params['category'] = $category; }
+$queryBase = $params ? '&' . http_build_query($params) : '';
 ?>
 <main class="layout">
   <section class="posts">
     <h2>Последние записи</h2>
 
     <form action="index.php" method="get">
+      <?php if ($category !== ''): ?>
+        <input type="hidden" name="category" value="<?= e($category) ?>">
+      <?php endif; ?>
       <div class="frm-row">
         <input type="text" name="q" value="<?= e($q) ?>" placeholder="Поиск по записям…">
         <button type="submit">Поиск</button>
@@ -70,16 +77,17 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
           <a href="?page=<?= $page + 1 ?><?= $queryBase ?>">Вперёд ›</a>
         <?php endif; ?>
       </nav>
-    <?php endif; ?>
+      <?php endif; ?>
   </section>
 
   <aside>
     <h2>Категории</h2>
     <ul>
-      <?php foreach ($categoryCounts as $category): ?>
+      <li><a href="index.php">Все записи</a></li>
+      <?php foreach ($categoryCounts as $cat): ?>
         <li>
-          <a href="index.php?q=<?= e($category['slug']) ?>">
-            <?= e($category['name']) ?> (<?= (int) $category['cnt'] ?>)
+          <a href="index.php?category=<?= e(rawurlencode($cat['slug'])) ?>">
+            <?= e($cat['name']) ?> (<?= (int) $cat['cnt'] ?>)
           </a>
         </li>
       <?php endforeach; ?>
