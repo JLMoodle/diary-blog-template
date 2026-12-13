@@ -1,9 +1,4 @@
 <?php
-/**
- * posts/view.php — одна запись по id (лаба 11).
- * Если записи нет — честная страница 404.
- */
-
 require dirname(__DIR__) . '/includes/functions.php';
 
 $id   = (int) ($_GET['id'] ?? 0);
@@ -19,6 +14,13 @@ if ($post === null) {
     exit;
 }
 
+$currentUserId = currentUserId();
+$isOwner = $currentUserId !== null
+    && isset($post['user_id'])
+    && (int) $post['user_id'] === (int) $currentUserId;
+
+$categoryLabel = $post['category_name'] ?? $post['category'] ?? null;
+
 $pageTitle = $post['title'];
 require dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -27,11 +29,17 @@ require dirname(__DIR__) . '/includes/header.php';
     <article class="post">
       <h2><?= e($post['title']) ?></h2>
       <time datetime="<?= e($post['created_at']) ?>"><?= e($post['created_at']) ?></time>
+      <?php if (!empty($categoryLabel)): ?>
+        <span> · Категория: <?= e($categoryLabel) ?></span>
+      <?php endif; ?>
       <p><?= nl2br(e($post['content'])) ?></p>
       <p>
-        <a href="edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
-        · <a href="delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
-        · <a href="index.php">К списку</a>
+        <?php if ($isOwner): ?>
+          <a href="edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
+          · <a href="delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+          ·
+        <?php endif; ?>
+        <a href="index.php">К списку</a>
       </p>
     </article>
   </section>
