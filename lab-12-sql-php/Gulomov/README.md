@@ -1,94 +1,42 @@
-# Лабораторная работа №12 — SQL+PHP: JOIN, агрегация, подзапросы, индексы и пагинация
+---
 
-## Как работать в этой лабе (общий репозиторий группы)
+# Отчёт: лаба 12 — Гуломов Амирбек
 
-В этой папке `lab-12-sql-php/` вы создаёте свою подпапку по фамилии и ведёте код только в ней.
+## Что сделано
 
-1. Перед началом работы забрать чужие правки: `git pull --rebase`.
-2. Создать свою подпапку: `mkdir lab-12-sql-php/<Фамилия>` (латиницей, например `kimsan`).
-3. Скопировать скелет лабы **целой папкой** в свою подпапку, чтобы не сломались
-   относительные пути (`css/`, `js/`, `data/`, `includes/`).
-4. Правите только своё; чужие подпапки и скелеты не трогайте.
-5. Сдача лабы — см. раздел «Как отправить» в конце этого файла.
+- Главная выводит записи вместе с автором и категорией одним запросом (`JOIN users`, `JOIN categories`), `getPostsWithMeta()` и `getTotalPostsCount()`.
+- Счётчики категорий в сайдбаре: `LEFT JOIN` + `GROUP BY c.id` (`getCategoryCounts()`).
+- Последние 5 комментариев через `JOIN comments → posts` (`getRecentComments()`).
+- Пагинация `?page=N` с кнопками «‹ Назад / 1 2 3 / Вперёд ›», число страниц = `ceil(COUNT(*) / POSTS_PER_PAGE)`.
+- Поиск через `MATCH(title, content) AGAINST (?)` (FULLTEXT из лабы 10).
+- Фильтр по категории (`?category=slug`) работает вместе с поиском; `q` и `category` не теряются в ссылках пагинации (`http_build_query`).
 
+## EXPLAIN главной выборки до и после
 
-**Цель:** научиться писать правильные многотабличные выборки: `JOIN`, `GROUP BY` +
-агрегатные функции, `COUNT(*)`, вложенные запросы; добавить понятную **пагинацию** главной
-и убедиться, что запросы ускоряются индексами из лабы 10.
+Запрос: `EXPLAIN SELECT ... FROM posts p JOIN users u ... JOIN categories c ... WHERE p.status = 'published' ORDER BY p.created_at DESC LIMIT 5 OFFSET 0`.
 
-## Чек-лист
+**До** (индексы по `user_id` и `category_id` временно удалены):
 
-- [ ] Главная выводит записи **вместе с именем автора и категорией одним SQL**:
-  ```sql
-  SELECT p.id, p.title, p.content, p.created_at,
-         u.username AS author_name, c.name    AS category_name
-  FROM posts p
-  JOIN users u      ON u.id = p.user_id
-  JOIN categories c ON c.id = p.category_id
-  WHERE p.status = 'published'
-  ORDER BY p.created_at DESC
-  LIMIT 5 OFFSET ?;
-  ```
-- [ ] Справа от записей — «N записей в категории X»: один запрос с `GROUP BY`:
-  ```sql
-  SELECT c.name, COUNT(p.id) AS cnt
-  FROM categories c
-  LEFT JOIN posts p ON p.category_id = c.id AND p.status='published'
-  GROUP BY c.id, c.name
-  ORDER BY c.name;
-  ```
-- [ ] Пагинация: `?page=N`, `LIMIT ? OFFSET ?`, кнопки «‹ Назад / 1 2 3 … / Вперёд ›»;
-      общее число страниц = `ceil(COUNT(*) / PER_PAGE)`.
-- [ ] В sidebar — «последние комментарии» через подзапрос или JOIN (5 штук).
-- [ ] Поиск из лабы 8 переведён на `MATCH(title, content) AGAINST (?)` (FULLTEXT из лабы 10).
-- [ ] Категория/поиск/страница не теряются при переходе между страницами пагинации
-      (аккуратная сборка строки запроса в ссылках).
+| table | type | key | rows |
+|---|---|---|---|
+| u | index | username | 1 |
+| c | ALL | NULL | 4 |
+| p | ALL | NULL | 13 |
 
-## Мини-теория + документация
+**После** (индексы из лабы 10 на месте):
 
-- **JOIN** — связывает строки двух таблиц по условию; `LEFT JOIN` оставляет все строки
-  левой таблицы даже без пары. https://dev.mysql.com/doc/refman/8.0/en/join.html
-- **Агрегация:** `COUNT(*)`, `SUM()`, `AVG()`, `MIN/MAX()` + обязательный `GROUP BY` по
-  неагрегированным колонкам. https://dev.mysql.com/doc/refman/8.0/en/aggregate-functions-and-modifiers.html
-- **`HAVING`** — фильтр по результату агрегации (в отличие от `WHERE` до `GROUP BY`).
-  https://dev.mysql.com/doc/refman/8.0/en/select.html
-- **Подзапросы** — «SELECT внутри SELECT»; полезны для «максимум/минимум», счётчиков.
-  https://dev.mysql.com/doc/refman/8.0/en/subqueries.html
-- **Индексы и скорость:** если убрать индекс из лабы 10, `EXPLAIN` покажет `type=ALL`
-  (полное сканирование) — на больших данных это минуты вместо миллисекунд.
-  https://dev.mysql.com/doc/refman/8.0/en/explain-output.html
+| table | type | key | rows |
+|---|---|---|---|
+| u | index | username | 1 |
+| p | ref | fk_posts_user | 1 |
+| c | eq_ref | PRIMARY | 1 |
 
-## Пошагово
-
-1. Напишите функцию `getPostsWithMeta(int $page): array`, выполняющую первый SQL выше с
-   `OFFSET = ($page - 1) * PER_PAGE`. Плюс `getTotalPostsCount(): int`.
-2. `LEFT JOIN` + `GROUP BY` → `getCategoryCounts(): array` для сайдбара.
-3. `getRecentComments(): array` — `SELECT c.body, c.created_at, p.title
-   FROM comments c JOIN posts p ON p.id = c.post_id ORDER BY c.created_at DESC LIMIT 5`.
-4. Соберите ссылки пагинации, сохраняя `q` и `category` из `$_GET`.
-5. Сравните до/после: `EXPLAIN` главной выборки — покажите в README, что `type` изменился
-   с `ALL` на `ref` (индекс по `category_id`/`status`).
+Вывод: без индексов MySQL читает таблицы целиком (`type = ALL`, проверяет все 13 строк `posts`). С индексом `type` меняется на `ref`, а для `categories` на `eq_ref` по первичному ключу, и просматривается примерно 1 строка вместо 13. На больших данных разница будет заметна гораздо сильнее.
 
 ## Самопроверка
 
-- Что вернёт `SELECT * FROM posts p JOIN categories c ON c.id = p.category_id` для записи
-  без категории? Что изменит `LEFT JOIN`?
-- Почему в `GROUP BY c.name` счётчик не обязан сломаться, но правильнее группировать по `c.id`?
-- Чем `WHERE count > 1` отличается от `HAVING count > 1` и когда что допустимо?
-- Зачем `LIMIT ? OFFSET ?` через prepare-параметры, а не подстановкой?
-- В чём разница FULLTEXT против `LIKE '%…%'` с точки зрения индекса?
-
-## Критерий «зачтено»
-
-Работают: главная с JOIN (одна выборка с автором/категорией), счётчики категорий,
-пагинация с сохранением фильтров, поиск через FULLTEXT, «свежие комментарии». В README —
-`EXPLAIN` до/после.
-
-## Отправка
-
-```bash
-git add lab-12-sql-php/<Фамилия>/
-git commit -m "[lab-12] <Фамилия>: JOIN, GROUP BY, пагинация, FULLTEXT"
-git pull --rebase && git push
-```
-Сдаёте: `lab-12` + `https://github.com/JLMoodle/diary-blog-template/tree/students/lab-12-sql-php/<Фамилия>`.
+1. **Запись без категории.** `JOIN` не вернёт эту строку, потому что `category_id = NULL` не находит пары. `LEFT JOIN` оставит запись, а поля категории будут `NULL`.
+2. **`GROUP BY c.name` и `c.id`.** Два разных раздела могут иметь одинаковое имя, и тогда `GROUP BY c.name` склеит их счётчики. `c.id` уникален (первичный ключ), поэтому группировка по нему точная.
+3. **`WHERE` и `HAVING`.** `WHERE` фильтрует строки до группировки и не может использовать агрегаты, поэтому `WHERE count > 1` не сработает. `HAVING` фильтрует уже после `GROUP BY` и работает с результатом `COUNT(*)`.
+4. **Зачем prepare-параметры в `LIMIT ? OFFSET ?`.** Подстановка значения строкой открывает путь к SQL-инъекции. Параметры передаются отдельно от текста запроса, а `PDO::PARAM_INT` гарантирует, что в `LIMIT` попадёт число.
+5. **FULLTEXT и `LIKE '%…%'`.** FULLTEXT использует специальный индекс по словам. `LIKE '%…%'` с `%` в начале не может использовать обычный B-tree индекс, поэтому MySQL перебирает все строки.
