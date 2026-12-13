@@ -22,4 +22,7 @@ expect 200 /users/login.php
 expect 200 /users/register.php
 expect 302 /posts/add.php
 expect 302 /posts/edit.php?id=1 -X POST   # без входа — редирект на вход
+DRAFT_ID="${2:-9}"   # id черновика в seed.sql
+expect 404 "/posts/view.php?id=$DRAFT_ID"   # гость не читает черновик по прямой ссылке
+if curl -s "$BASE/posts/index.php" "$BASE/index.php" | grep -q "план на каникулы"; then echo "FAIL  черновик виден гостю в списке/комментариях"; FAIL=1; else echo "PASS  черновик не виден гостю в списках и комментариях"; fi
 exit $FAIL

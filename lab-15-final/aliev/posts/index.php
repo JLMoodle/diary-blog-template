@@ -24,7 +24,7 @@ $posts = getPosts();
 
     <?php foreach ($posts as $post): ?>
       <article class="post">
-        <h3><?= e($post['title']) ?></h3>
+        <h3><?= e($post['title']) ?><?php if ($post['status'] === 'draft'): ?> <small>(черновик, виден только вам)</small><?php endif; ?></h3>
         <time datetime="<?= e($post['created_at']) ?>"><?= e($post['created_at']) ?></time>
         <p><?= e(mb_strimwidth($post['content'], 0, 200, '…')) ?></p>
         <p>

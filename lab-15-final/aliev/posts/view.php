@@ -8,6 +8,9 @@ require dirname(__DIR__) . '/includes/functions.php';
 
 $id   = postIdFromQuery(); // строго целое > 0: «1 OR 1=1» даёт 0 и страницу 404
 $post = $id > 0 ? getPost($id) : null;
+if ($post !== null && !canReadPost($post)) {
+    $post = null; // чужой черновик: ведём себя как будто записи нет (404)
+}
 
 if ($post === null) {
     http_response_code(404);

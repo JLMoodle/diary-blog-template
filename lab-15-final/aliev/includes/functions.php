@@ -126,6 +126,39 @@ function canModify(array $post): bool
     return $user['role'] === 'admin' || (int) ($post['user_id'] ?? 0) === (int) $user['id'];
 }
 
+/**
+ * Политика чтения: опубликованную запись читает любой,
+ * черновик (draft) — только его автор или администратор.
+ */
+function canReadPost(array $post): bool
+{
+    if (($post['status'] ?? 'published') === 'published') {
+        return true;
+    }
+    $user = currentUser();
+    if ($user === null) {
+        return false;
+    }
+    return $user['role'] === 'admin' || (int) ($post['user_id'] ?? 0) === (int) $user['id'];
+}
+
+/**
+ * SQL-условие видимости для запроса, где таблица записей называется $alias.
+ * Возвращает [условие, параметры]: гость — только published,
+ * автор — ещё и свои черновики, администратор — всё.
+ */
+function postVisibilitySql(string $alias = 'p'): array
+{
+    $user = currentUser();
+    if ($user === null) {
+        return ["$alias.status = 'published'", []];
+    }
+    if ($user['role'] === 'admin') {
+        return ['1 = 1', []];
+    }
+    return ["($alias.status = 'published' OR $alias.user_id = ?)", [(int) $user['id']]];
+}
+
 /** Запрещает действие без прав: 403 и выход. */
 function requireCanModify(array $post): void
 {
@@ -166,7 +199,9 @@ function e(?string $value): string
  */
 function getPosts(): array
 {
-    $stmt = db()->query('SELECT * FROM posts ORDER BY created_at DESC');
+    [$visible, $params] = postVisibilitySql('p');
+    $stmt = db()->prepare("SELECT p.* FROM posts p WHERE $visible ORDER BY p.created_at DESC");
+    $stmt->execute($params);
     return $stmt->fetchAll();
 }
 
@@ -315,16 +350,21 @@ function getCategoryCounts(): array
  */
 function getRecentComments(int $limit = 5): array
 {
+    [$visible, $params] = postVisibilitySql('p');
     $stmt = db()->prepare(
-        'SELECT cm.id, cm.content, cm.created_at, cm.post_id,
+        "SELECT cm.id, cm.content, cm.created_at, cm.post_id,
                 p.title AS post_title, u.username AS author_name
          FROM comments cm
          JOIN posts p ON p.id = cm.post_id
          LEFT JOIN users u ON u.id = cm.user_id
+         WHERE $visible
          ORDER BY cm.created_at DESC, cm.id DESC
-         LIMIT ?'
+         LIMIT ?"
     );
-    $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+    foreach ($params as $i => $value) {
+        $stmt->bindValue($i + 1, $value, PDO::PARAM_INT);
+    }
+    $stmt->bindValue(count($params) + 1, $limit, PDO::PARAM_INT);
     $stmt->execute();
 
     return $stmt->fetchAll();
