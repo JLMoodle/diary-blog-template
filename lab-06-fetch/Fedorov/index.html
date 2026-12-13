@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мой дневник — Лаба 6</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/main.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <h1 class="site-title">Мой дневник</h1>
+      <nav class="site-nav" aria-label="Основная навигация">
+        <a href="index.html" class="active">Главная</a>
+        <a href="about.html">О блоге</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls">
+      <label for="category-filter">Категория:</label>
+      <select id="category-filter">
+        <option value="all">Все категории</option>
+      </select>
+
+      <button id="sort-date-btn" type="button">Сортировать по дате</button>
+    </section>
+
+    <section>
+      <h2>Записи</h2>
+      <div id="posts"></div>
+    </section>
+  </main>
+</body>
+</html>
