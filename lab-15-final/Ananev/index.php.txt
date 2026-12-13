@@ -38,12 +38,10 @@ $categories = getCategoryCounts();
               <p><?= e($post['content']) ?></p>
               
               <div style="margin-top: 15px; display: flex; gap: 10px;">
+                <!-- Используем data-action для делегирования -->
                 <button data-action="view" data-id="<?= $post['id'] ?>" class="read-more" style="border: none; cursor: pointer;">Читать</button>
-                
-                <?php if (currentUser()): ?>
-                  <button data-action="edit" data-id="<?= $post['id'] ?>" class="read-more" style="background-color: #4a5568; border: none; cursor: pointer;">Изменить</button>
-                  <button data-action="delete" data-id="<?= $post['id'] ?>" class="read-more" style="background-color: #e53e3e; border: none; cursor: pointer;">Удалить</button>
-                <?php endif; ?>
+                <button data-action="edit" data-id="<?= $post['id'] ?>" class="read-more" style="background-color: #4a5568; border: none; cursor: pointer;">Изменить</button>
+                <button data-action="delete" data-id="<?= $post['id'] ?>" class="read-more" style="background-color: #e53e3e; border: none; cursor: pointer;">Удалить</button>
               </div>
             </article>
           <?php endforeach; ?>
