@@ -1,0 +1,5 @@
+# Для Apache/XAMPP/OpenServer: служебные файлы и папки не отдаются из браузера.
+<FilesMatch "^\.|\.(md|sql|sh|example)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(includes|database|tests)(/|$)
