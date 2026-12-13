@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($old['category_id'] <= 0) {
         $errors['category_id'] = 'Выберите категорию';
     } elseif ($categories !== []) {
-        $validIds = array_column($categories, 'id');
+        $validIds = array_map('intval', array_column($categories, 'id'));
         if (!in_array($old['category_id'], $validIds, true)) {
             $errors['category_id'] = 'Выбрана некорректная категория';
         }
