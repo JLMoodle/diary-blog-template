@@ -27,13 +27,25 @@ function e(?string $value): string
 
 function getPosts(): array
 {
-    $stmt = db()->query('SELECT * FROM posts ORDER BY created_at DESC');
+    $stmt = db()->query(
+        'SELECT p.*, c.name AS category_name, c.slug AS category_slug, u.username AS author_name
+         FROM posts p
+         LEFT JOIN categories c ON c.id = p.category_id
+         LEFT JOIN users u      ON u.id = p.user_id
+         ORDER BY p.created_at DESC'
+    );
     return $stmt->fetchAll();
 }
 
 function getPost(int $id): ?array
 {
-    $stmt = db()->prepare('SELECT * FROM posts WHERE id = ?');
+    $stmt = db()->prepare(
+        'SELECT p.*, c.name AS category_name, c.slug AS category_slug, u.username AS author_name
+         FROM posts p
+         LEFT JOIN categories c ON c.id = p.category_id
+         LEFT JOIN users u      ON u.id = p.user_id
+         WHERE p.id = ?'
+    );
     $stmt->execute([$id]);
     $post = $stmt->fetch();
     return $post ?: null;
@@ -49,7 +61,7 @@ function getPostsWithMeta(int $page): array
 
     $stmt = db()->prepare(
         'SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
+                u.username AS author_name, c.name AS category_name
          FROM posts p
          JOIN users u      ON u.id = p.user_id
          JOIN categories c ON c.id = p.category_id
@@ -101,7 +113,7 @@ function searchPosts(string $q): array
 {
     $stmt = db()->prepare(
         "SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
+                u.username AS author_name, c.name AS category_name
          FROM posts p
          JOIN users u      ON u.id = p.user_id
          JOIN categories c ON c.id = p.category_id
