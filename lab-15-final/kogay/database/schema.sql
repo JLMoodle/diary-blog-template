@@ -38,8 +38,11 @@ CREATE TABLE IF NOT EXISTS posts (
   category_id INT UNSIGNED NULL,
   title       VARCHAR(200) NOT NULL,
   content     TEXT NOT NULL,
+  slug        VARCHAR(220) NOT NULL,
   status      ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
   created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  
+  UNIQUE KEY uq_posts_slug (slug),
 
   CONSTRAINT fk_posts_user     FOREIGN KEY (user_id)
     REFERENCES users (id)     ON DELETE SET NULL ON UPDATE CASCADE,
