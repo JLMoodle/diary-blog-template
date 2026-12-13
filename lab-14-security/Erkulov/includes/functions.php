@@ -3,7 +3,6 @@
  * includes/functions.php — вспомогательные функции (лабы 7–14).
  * Здесь же: работа с БД (лабы 11–12), сессии и CSRF (лаба 14).
  */
-session_start();
 require_once __DIR__ . '/db.php';
 
 // Сессия нужна и для авторизации, и для CSRF — запускаем ДО любого вывода.
@@ -40,33 +39,66 @@ function getPost(int $id): ?array
 }
 
 /**
+ * Общие условия для списка и счётчика: поиск и категория действуют вместе.
+ */
+function postFilters(string $q, string $category): array
+{
+    $where  = ['p.status = "published"'];
+    $params = [];
+
+    if ($q !== '') {
+        $where[]  = 'MATCH(p.title, p.content) AGAINST (?)';
+        $params[] = $q;
+    }
+    if ($category !== '') {
+        $where[]  = 'c.slug = ?';
+        $params[] = $category;
+    }
+
+    return [implode(' AND ', $where), $params];
+}
+
+/**
  * Записи с автором и категорией ОДНИМ SQL: JOIN + пагинация.
  */
-function getPostsWithMeta(int $page): array
+function getPostsWithMeta(int $page, string $q = '', string $category = ''): array
 {
-    $perPage = POSTS_PER_PAGE;
-    $offset  = max(0, ($page - 1) * $perPage);
+    [$where, $params] = postFilters($q, $category);
 
     $stmt = db()->prepare(
-        'SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
+        "SELECT p.id, p.user_id, p.title, p.content, p.created_at,
+                u.username AS author_name, c.name AS category_name
          FROM posts p
          JOIN users u      ON u.id = p.user_id
          JOIN categories c ON c.id = p.category_id
-         WHERE p.status = "published"
-         ORDER BY p.created_at DESC
-         LIMIT ? OFFSET ?'
+         WHERE $where
+         ORDER BY p.created_at DESC, p.id DESC
+         LIMIT ? OFFSET ?"
     );
-    $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
-    $stmt->bindValue(2, $offset, PDO::PARAM_INT);
+
+    $i = 1;
+    foreach ($params as $value) {
+        $stmt->bindValue($i++, $value);
+    }
+    $stmt->bindValue($i++, POSTS_PER_PAGE, PDO::PARAM_INT);
+    $stmt->bindValue($i, max(0, ($page - 1) * POSTS_PER_PAGE), PDO::PARAM_INT);
     $stmt->execute();
 
     return $stmt->fetchAll();
 }
 
-function getTotalPostsCount(): int
+function getTotalPostsCount(string $q = '', string $category = ''): int
 {
-    $stmt = db()->query('SELECT COUNT(*) FROM posts WHERE status = "published"');
+    [$where, $params] = postFilters($q, $category);
+
+    $stmt = db()->prepare(
+        "SELECT COUNT(*) FROM posts p
+         JOIN users u      ON u.id = p.user_id
+         JOIN categories c ON c.id = p.category_id
+         WHERE $where"
+    );
+    $stmt->execute($params);
+
     return (int) $stmt->fetchColumn();
 }
 
@@ -94,22 +126,6 @@ function getRecentComments(int $limit = 5): array
     $stmt->bindValue(1, $limit, PDO::PARAM_INT);
     $stmt->execute();
 
-    return $stmt->fetchAll();
-}
-
-function searchPosts(string $q): array
-{
-    $stmt = db()->prepare(
-        "SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
-         FROM posts p
-         JOIN users u      ON u.id = p.user_id
-         JOIN categories c ON c.id = p.category_id
-         WHERE p.status = 'published'
-           AND MATCH(p.title, p.content) AGAINST (?)
-         ORDER BY p.created_at DESC"
-    );
-    $stmt->execute([$q]);
     return $stmt->fetchAll();
 }
 
@@ -145,7 +161,7 @@ function csrf_token(): string
 
 function csrf_field(): string
 {
-    echo '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
 }
 
 function verify_csrf(): bool
@@ -170,4 +186,25 @@ function require_login(): void
         header('Location: /users/login.php');
         exit;
     }
+}
+
+/* ---------- Права и категории ---------- */
+
+function isOwner(array $post): bool
+{
+    return isLoggedIn() && (int) ($post['user_id'] ?? 0) === currentUserId();
+}
+
+function require_owner(array $post): void
+{
+    if (!isOwner($post)) {
+        http_response_code(403);
+        echo 'Изменять и удалять запись может только её автор.';
+        exit;
+    }
+}
+
+function getCategories(): array
+{
+    return db()->query('SELECT id, name FROM categories ORDER BY name')->fetchAll();
 }

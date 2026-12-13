@@ -7,7 +7,8 @@ if (empty($_SESSION['user_id'])) {
 }
 
 $errors = [];
-$old = ['title' => '', 'content' => ''];
+$old = ['title' => '', 'content' => '', 'category_id' => 0];
+$categories = getCategories();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf()) {
@@ -18,16 +19,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $old['title'] = trim($_POST['title'] ?? '');
     $old['content'] = trim($_POST['content'] ?? '');
+    $old['category_id'] = (int) ($_POST['category_id'] ?? 0);
 
     if (mb_strlen($old['title']) < 3) $errors['title'] = 'Заголовок — минимум 3 символа';
     if (mb_strlen($old['content']) < 20) $errors['content'] = 'Текст — минимум 20 символов';
+    if (!in_array($old['category_id'], array_map('intval', array_column($categories, 'id')), true)) {
+        $errors['category_id'] = 'Выберите категорию';
+    }
 
     if (empty($errors)) {
-        // Получаем ID текущего пользователя (если авторизован) или ставим 1 (админ)
-        $userId = $_SESSION['user_id'] ?? 1; 
+        $userId = currentUserId();
         
-        $stmt = db()->prepare('INSERT INTO posts (title, content, status, user_id) VALUES (?, ?, ?, ?)');
-        $stmt->execute([$old['title'], $old['content'], 'published', $userId]);
+        $stmt = db()->prepare('INSERT INTO posts (title, content, status, user_id, category_id) VALUES (?, ?, ?, ?, ?)');
+        $stmt->execute([$old['title'], $old['content'], 'published', $userId, $old['category_id']]);
         $newId = db()->lastInsertId();
         header('Location: view.php?id=' . $newId);
         exit;
@@ -45,6 +49,16 @@ require __DIR__ . '/../includes/header.php';
             <label for="title">Заголовок</label>
             <input type="text" id="title" name="title" value="<?= e($old['title']) ?>">
             <?php if (isset($errors['title'])): ?><p class="error"><?= e($errors['title']) ?></p><?php endif; ?>
+        </div>
+        <div class="frm-row">
+            <label for="category_id">Категория</label>
+            <select id="category_id" name="category_id" required>
+                <option value="">— выберите —</option>
+                <?php foreach ($categories as $category): ?>
+                    <option value="<?= (int) $category['id'] ?>" <?= (int) $category['id'] === $old['category_id'] ? 'selected' : '' ?>><?= e($category['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <?php if (isset($errors['category_id'])): ?><p class="error"><?= e($errors['category_id']) ?></p><?php endif; ?>
         </div>
         <div class="frm-row">
             <label for="content">Текст</label>

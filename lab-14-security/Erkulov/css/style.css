@@ -294,3 +294,9 @@ footer {
   filter: none;
   background: var(--color-bg);
 }
+
+/* ---------- 14. Страницы без сайдбара — в одну колонку ---------- */
+main.layout:not(:has(aside)) {
+  grid-template-columns: minmax(0, 600px);
+  justify-content: center;
+}

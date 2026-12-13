@@ -11,22 +11,18 @@ require __DIR__ . '/includes/header.php';
 
 $page = max(1, (int) ($_GET['page'] ?? 1));
 $q    = trim($_GET['q'] ?? '');
+$category = trim($_GET['category'] ?? '');
 
-if ($q !== '') {
-    $posts = searchPosts($q);
-    $total = count($posts);
-    $pages = 1;
-} else {
-    $posts = getPostsWithMeta($page);
-    $total = getTotalPostsCount();
-    $pages = max(1, (int) ceil($total / POSTS_PER_PAGE));
-}
+$posts = getPostsWithMeta($page, $q, $category);
+$total = getTotalPostsCount($q, $category);
+$pages = max(1, (int) ceil($total / POSTS_PER_PAGE));
 
 $categoryCounts = getCategoryCounts();
 $recentComments = getRecentComments();
 
 // Строка запроса для сохранения фильтров в ссылках пагинации.
-$queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
+$filters   = array_filter(['q' => $q, 'category' => $category], 'strlen');
+$queryBase = $filters ? '&' . http_build_query($filters) : '';
 ?>
 <main class="layout">
   <section class="posts">
@@ -35,6 +31,7 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
 
     <form action="index.php" method="get">
       <div class="frm-row">
+        <input type="hidden" name="category" value="<?= e($category) ?>">
         <input type="text" name="q" value="<?= e($q) ?>" placeholder="Поиск по записям…">
         <button type="submit">Поиск</button>
       </div>
@@ -53,7 +50,7 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
         
         <div class="actions">
             <a href="posts/view.php?id=<?= (int) $post['id'] ?>">Читать</a>
-            <?php if (!empty($_SESSION['user_id'])): ?>
+            <?php if (isOwner($post)): ?>
                 <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
                 <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
             <?php endif; ?>
@@ -64,19 +61,19 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
     <?php if ($pages > 1): ?>
       <nav class="pagination">
         <?php if ($page > 1): ?>
-          <a href="?page=<?= $page - 1 ?><?= $queryBase ?>">‹ Назад</a>
+          <a href="?page=<?= $page - 1 ?><?= e($queryBase) ?>">‹ Назад</a>
         <?php endif; ?>
 
         <?php for ($i = 1; $i <= $pages; $i++): ?>
           <?php if ($i === $page): ?>
             <span class="page"><?= $i ?></span>
           <?php else: ?>
-            <a href="?page=<?= $i ?><?= $queryBase ?>"><?= $i ?></a>
+            <a href="?page=<?= $i ?><?= e($queryBase) ?>"><?= $i ?></a>
           <?php endif; ?>
         <?php endfor; ?>
 
         <?php if ($page < $pages): ?>
-          <a href="?page=<?= $page + 1 ?><?= $queryBase ?>">Вперёд ›</a>
+          <a href="?page=<?= $page + 1 ?><?= e($queryBase) ?>">Вперёд ›</a>
         <?php endif; ?>
       </nav>
     <?php endif; ?>
@@ -85,10 +82,11 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
   <aside>
     <h2>Категории</h2>
     <ul>
-      <?php foreach ($categoryCounts as $category): ?>
+      <li><a href="index.php?<?= e(http_build_query(['q' => $q])) ?>">Все категории</a></li>
+      <?php foreach ($categoryCounts as $item): ?>
         <li>
-          <a href="index.php?q=<?= e($category['slug']) ?>">
-            <?= e($category['name']) ?> (<?= (int) $category['cnt'] ?>)
+          <a href="index.php?<?= e(http_build_query(['q' => $q, 'category' => $item['slug']])) ?>">
+            <?= e($item['name']) ?> (<?= (int) $item['cnt'] ?>)
           </a>
         </li>
       <?php endforeach; ?>

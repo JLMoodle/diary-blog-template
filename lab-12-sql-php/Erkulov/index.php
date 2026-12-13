@@ -21,6 +21,7 @@ require __DIR__ . '/includes/header.php';
 
     <form action="index.php" method="get">
       <div class="frm-row">
+        <input type="hidden" name="category" value="<?= e($category) ?>">
         <input type="text" name="q" value="<?= e($q) ?>" placeholder="Поиск по записям…">
         <button type="submit">Поиск</button>
       </div>
@@ -52,7 +53,7 @@ require __DIR__ . '/includes/header.php';
             if ($category !== '') $params['category'] = $category;
             $link = 'index.php?' . http_build_query($params);
           ?>
-          <a href="<?= $link ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a>
+          <a href="<?= e($link) ?>" class="<?= $i === $page ? 'active' : '' ?>"><?= $i ?></a>
         <?php endfor; ?>
       </nav>
     <?php endif; ?>
@@ -61,9 +62,10 @@ require __DIR__ . '/includes/header.php';
   <aside>
     <h2>Категории</h2>
     <ul>
+      <li><a href="index.php?<?= e(http_build_query(['q' => $q])) ?>">Все категории</a></li>
       <?php foreach ($categories as $cat): ?>
         <li>
-          <a href="index.php?category=<?= e($cat['slug']) ?>"><?= e($cat['name']) ?></a>
+          <a href="index.php?<?= e(http_build_query(['q' => $q, 'category' => $cat['slug']])) ?>"><?= e($cat['name']) ?></a>
           <span class="count">(<?= $cat['cnt'] ?>)</span>
         </li>
       <?php endforeach; ?>

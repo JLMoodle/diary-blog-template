@@ -92,3 +92,34 @@ git commit -m "[lab-12] <Фамилия>: JOIN, GROUP BY, пагинация, FU
 git pull --rebase && git push
 ```
 Сдаёте: `lab-12` + `https://github.com/JLMoodle/diary-blog-template/tree/students/lab-12-sql-php/<Фамилия>`.
+
+
+## Что сделано
+
+- Главная одним запросом (`JOIN`) получает запись, автора и категорию.
+- Счётчики категорий — `LEFT JOIN` + `GROUP BY`, свежие комментарии — `JOIN` с `LIMIT 5`.
+- Поиск — `MATCH(title, content) AGAINST (?)`.
+- Поиск, категория и номер страницы сохраняются вместе.
+
+## EXPLAIN до/после
+
+Проверено на MariaDB 10.11.14: 5 записей из `schema.sql` лабы 10, из них 3 в категории «Учёба».
+
+```sql
+EXPLAIN SELECT p.id, p.title, u.username, c.name
+FROM posts p
+JOIN users u ON u.id = p.user_id
+JOIN categories c ON c.id = p.category_id
+WHERE p.status = 'published' AND p.category_id = 1
+ORDER BY p.created_at DESC LIMIT 5;
+```
+
+Для варианта «до» после `FROM posts p` добавлено `IGNORE INDEX (fk_posts_category, idx_posts_created)`.
+Строка плана для таблицы `p`:
+
+| Вариант | type | key | rows | Extra |
+|---|---|---|---:|---|
+| Без индекса | ALL | NULL | 5 | Using where; Using filesort |
+| С индексом | ref | fk_posts_category | 3 | Using where; Using filesort |
+
+Таблица маленькая, поэтому на другой версии СУБД или других данных план может отличаться.

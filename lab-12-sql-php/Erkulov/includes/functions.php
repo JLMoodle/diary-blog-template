@@ -18,7 +18,7 @@ function getPostsWithMeta(int $page, int $perPage = 5, string $q = '', string $c
 
     $params = [];
     if ($q !== '') {
-        $sql .= " AND MATCH(p.title, p.content) AGAINST (? IN BOOLEAN MODE)";
+        $sql .= " AND MATCH(p.title, p.content) AGAINST (?)";
         $params[] = $q;
     }
     if ($category !== '') {
@@ -49,7 +49,7 @@ function getTotalPostsCount(string $q = '', string $category = ''): int {
     $sql = "SELECT COUNT(*) FROM posts p JOIN categories c ON c.id = p.category_id WHERE p.status = 'published'";
     $params = [];
     if ($q !== '') {
-        $sql .= " AND MATCH(p.title, p.content) AGAINST (? IN BOOLEAN MODE)";
+        $sql .= " AND MATCH(p.title, p.content) AGAINST (?)";
         $params[] = $q;
     }
     if ($category !== '') {

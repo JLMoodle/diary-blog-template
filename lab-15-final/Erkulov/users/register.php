@@ -42,7 +42,7 @@ require __DIR__ . '/../includes/header.php';
 <main class="layout">
     <h2>Регистрация</h2>
     <form action="" method="post">
-        <?php csrf_field(); ?>
+        <?= csrf_field() ?>
         <div class="frm-row">
             <label for="username">Имя пользователя</label>
             <input type="text" id="username" name="username" value="<?= e($old['username']) ?>">
