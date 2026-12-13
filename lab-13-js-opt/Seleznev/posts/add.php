@@ -1,0 +1,124 @@
+<?php
+/**
+ * posts/add.php — создание публикации.
+ * Используем PDO, валидацию и PRG.
+ */
+
+require dirname(__DIR__) . '/includes/functions.php';
+$categories = getCategories();
+$categoryIds = array_map('intval', array_column($categories, 'id'));
+
+$errors = [];
+$old = [
+    'title' => '',
+    'content' => '',
+    'category_id' => ''
+];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $old['title'] = trim($_POST['title'] ?? '');
+    $old['content'] = trim($_POST['content'] ?? '');
+        // Получаем выбранную категорию
+    $categoryInput = $_POST['category_id'] ?? '';
+
+    $old['category_id'] = is_scalar($categoryInput)
+        ? (string) $categoryInput
+        : '';
+
+    // Проверяем заголовок
+    if (mb_strlen($old['title'], 'UTF-8') < 3) {
+        $errors['title'] = 'Заголовок должен содержать минимум 3 символа.';
+    }
+    // Проверяем существование выбранной категории
+    $categoryId = filter_var(
+        $old['category_id'],
+        FILTER_VALIDATE_INT
+    );
+
+    if (
+        $categoryId === false ||
+        !in_array($categoryId, $categoryIds, true)
+    ) {
+        $errors['category_id'] = 'Выберите существующую категорию.';
+    }
+
+    // Проверяем содержимое
+    if (mb_strlen($old['content'], 'UTF-8') < 20) {
+        $errors['content'] = 'Текст должен содержать минимум 20 символов.';
+    }
+
+    if (empty($errors)) {
+        // Создаём уникальный адрес публикации
+        $slug = generateUniqueSlug($old['title']);
+
+        // Добавляем публикацию в базу
+        $stmt = db()->prepare(
+            'INSERT INTO posts (title, content, slug, category_id) VALUES (?, ?, ?, ?)'
+        );
+
+        $stmt->execute([
+            $old['title'],
+            $old['content'],
+            $slug,
+            $categoryId
+        ]);
+
+        $newId = (int) db()->lastInsertId();
+
+        // PRG: перенаправляем после успешного добавления
+        header('Location: view.php?id=' . $newId);
+        exit;
+    }
+}
+
+$pageTitle = 'Новая запись';
+require dirname(__DIR__) . '/includes/header.php';
+?>
+<main class="layout">
+  <section>
+    <h2>Новая запись</h2>
+
+    <form action="" method="post" novalidate>
+      <div class="frm-row">
+        <label for="title">Заголовок</label>
+        <input type="text" id="title" name="title" value="<?= e($old['title']) ?>">
+        <?php if (isset($errors['title'])): ?>
+          <p class="error"><?= e($errors['title']) ?></p>
+        <?php endif; ?>
+      </div>
+      <div class="frm-row">
+          <label for="category_id">Категория</label>
+
+          <select id="category_id" name="category_id" required>
+              <option value="">Выберите категорию</option>
+
+              <?php foreach ($categories as $category): ?>
+                  <option
+                      value="<?= (int) $category['id'] ?>"
+                      <?= $old['category_id'] === (string) $category['id']
+                          ? 'selected'
+                          : '' ?>
+                  >
+                      <?= e($category['name']) ?>
+                  </option>
+              <?php endforeach; ?>
+          </select>
+
+          <?php if (isset($errors['category_id'])): ?>
+              <p class="error"><?= e($errors['category_id']) ?></p>
+          <?php endif; ?>
+      </div>
+
+      <div class="frm-row">
+        <label for="content">Текст записи</label>
+        <textarea id="content" name="content" rows="8"><?= e($old['content']) ?></textarea>
+        <?php if (isset($errors['content'])): ?>
+          <p class="error"><?= e($errors['content']) ?></p>
+        <?php endif; ?>
+      </div>
+
+      <button type="submit">Создать запись</button>
+    </form>
+  </section>
+</main>
+<?php require dirname(__DIR__) . '/includes/footer.php'; ?>
