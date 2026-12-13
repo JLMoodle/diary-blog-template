@@ -20,7 +20,6 @@ require_once __DIR__ . '/functions.php';
       <a href="/index.php">Главная</a>
 
       <?php if (isLoggedIn()): ?>
-        <a href="/posts/add.php">Новая запись</a>
         <form action="/users/logout.php" method="post" class="nav-form">
           <?= csrf_field() ?>
           <button type="submit" class="link-btn">Выйти</button>

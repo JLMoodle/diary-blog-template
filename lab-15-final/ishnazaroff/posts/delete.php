@@ -1,43 +1,46 @@
 <?php
-/**
- * posts/delete.php — удаление записи (DELETE, лаба 11).
- * Удаление — НЕ простая ссылка (GET), а отдельная страница-подтверждение
- * с POST-формой: изменение состояния должно идти через POST, а не через
- * GET-переход (префетч/поисковик/F5 без спроса «дёрнут» ссылку).
- */
-
 require dirname(__DIR__) . '/includes/functions.php';
 
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf()) {
-    http_response_code(403);
-    echo 'CSRF-проверка не пройдена.';
-    exit;
-}
 require_login();
 
 $id = (int) ($_GET['id'] ?? 0);
+$post = getPost($id);
 
-$pageTitle = 'Удаление';
-require dirname(__DIR__) . '/includes/header.php';
+if ($post === null) {
+    http_response_code(404);
+    $pageTitle = 'Удаление';
+    require dirname(__DIR__) . '/includes/header.php';
+    echo '<main class="layout"><h2>Запись не найдена</h2></main>';
+    require dirname(__DIR__) . '/includes/footer.php';
+    exit;
+}
+
+$currentUserId = currentUserId();
+if (!isset($post['user_id']) || (int) $post['user_id'] !== $currentUserId) {
+    http_response_code(403);
+    $pageTitle = 'Доступ запрещён';
+    require dirname(__DIR__) . '/includes/header.php';
+    echo '<main class="layout"><h2>Недостаточно прав для удаления этой записи</h2></main>';
+    require dirname(__DIR__) . '/includes/footer.php';
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
+    if (!verify_csrf()) {
+        http_response_code(403);
+        echo 'CSRF-проверка не пройдена.';
+        exit;
+    }
 
-    $stmt = db()->prepare('DELETE FROM posts WHERE id = ?');
-    $stmt->execute([$id]);
+    $stmt = db()->prepare('DELETE FROM posts WHERE id = ? AND user_id = ?');
+    $stmt->execute([$id, $currentUserId]);
 
     header('Location: index.php');
     exit;
 }
 
-$post = getPost($id);
-if ($post === null) {
-    http_response_code(404);
-    echo '<main class="layout"><h2>Запись не найдена</h2></main>';
-    require dirname(__DIR__) . '/includes/footer.php';
-    exit;
-}
+$pageTitle = 'Удаление';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>

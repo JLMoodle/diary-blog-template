@@ -6,7 +6,7 @@ $stmt = db()->prepare('SELECT p.*, u.username AS author_name, c.name AS category
 $stmt->execute([$id]);
 $post = $stmt->fetch();
 
-if (!$post) {
+if (!$post || ($post['status'] !== 'published' && !isOwner($post))) {
     http_response_code(404);
     require __DIR__ . '/../includes/header.php';
     echo '<main class="layout"><h2>404 — Запись не найдена</h2></main>';
@@ -27,7 +27,7 @@ require __DIR__ . '/../includes/header.php';
         </p>
         <p><?= e($post['content']) ?></p>
         <div class="actions">
-            <?php if (!empty($_SESSION['user_id'])): ?>
+            <?php if (isOwner($post)): ?>
                 <a href="edit.php?id=<?= $post['id'] ?>">Изменить</a>
                 <a href="delete.php?id=<?= $post['id'] ?>">Удалить</a>
             <?php endif; ?>

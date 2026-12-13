@@ -45,18 +45,19 @@ function getPost(int $id): ?array
 function getPostsWithMeta(int $page): array
 {
     $perPage = POSTS_PER_PAGE;
-    $offset  = max(0, ($page - 1) * $perPage);
+    $offset = max(0, ($page - 1) * $perPage);
 
     $stmt = db()->prepare(
         'SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
+                u.username AS author_name, c.name AS category_name
          FROM posts p
-         JOIN users u      ON u.id = p.user_id
-         JOIN categories c ON c.id = p.category_id
+         LEFT JOIN users u ON u.id = p.user_id
+         LEFT JOIN categories c ON c.id = p.category_id
          WHERE p.status = "published"
          ORDER BY p.created_at DESC
          LIMIT ? OFFSET ?'
     );
+
     $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
     $stmt->bindValue(2, $offset, PDO::PARAM_INT);
     $stmt->execute();
@@ -126,9 +127,11 @@ function getRecentComments(int $limit = 5): array
         'SELECT c.content, c.created_at, p.title AS post_title
          FROM comments c
          JOIN posts p ON p.id = c.post_id
+         WHERE p.status = "published"
          ORDER BY c.created_at DESC
          LIMIT ?'
     );
+
     $stmt->bindValue(1, $limit, PDO::PARAM_INT);
     $stmt->execute();
 
@@ -139,15 +142,17 @@ function searchPosts(string $q): array
 {
     $stmt = db()->prepare(
         "SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
+                u.username AS author_name, c.name AS category_name
          FROM posts p
-         JOIN users u      ON u.id = p.user_id
-         JOIN categories c ON c.id = p.category_id
+         LEFT JOIN users u ON u.id = p.user_id
+         LEFT JOIN categories c ON c.id = p.category_id
          WHERE p.status = 'published'
            AND MATCH(p.title, p.content) AGAINST (?)
          ORDER BY p.created_at DESC"
     );
+
     $stmt->execute([$q]);
+
     return $stmt->fetchAll();
 }
 
@@ -169,6 +174,30 @@ function isLoggedIn(): bool
 function currentUserId(): ?int
 {
     return isLoggedIn() ? (int) $_SESSION['user_id'] : null;
+}
+
+function currentUserRole(): ?string
+{
+    if (!isLoggedIn()) {
+        return null;
+    }
+
+    $stmt = db()->prepare('SELECT role FROM users WHERE id = ?');
+    $stmt->execute([currentUserId()]);
+
+    $role = $stmt->fetchColumn();
+
+    return $role !== false ? (string) $role : null;
+}
+
+function canManagePost(array $post): bool
+{
+    if (!isLoggedIn()) {
+        return false;
+    }
+
+    return (int) ($post['user_id'] ?? 0) === currentUserId()
+        || currentUserRole() === 'admin';
 }
 
 /* ---------- CSRF (лаба 14) ---------- */

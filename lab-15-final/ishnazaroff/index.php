@@ -1,9 +1,4 @@
 <?php
-/**
- * index.php — главная с JOIN, счётчиками категорий, поиском через FULLTEXT
- * и пагинацией (лаба 12). Фильтры (q, page) не теряются между страницами.
- */
-
 require __DIR__ . '/includes/functions.php';
 
 $pageTitle = 'Главная';
@@ -78,7 +73,7 @@ $queryBase = $q !== '' ? '&q=' . rawurlencode($q) : '';
     <ul>
       <?php foreach ($categoryCounts as $category): ?>
         <li>
-          <a href="index.php?q=<?= e($category['slug']) ?>">
+          <a href="index.php?q=<?= rawurlencode((string) ($category['slug'] ?? $category['name'] ?? '')) ?>">
             <?= e($category['name']) ?> (<?= (int) $category['cnt'] ?>)
           </a>
         </li>

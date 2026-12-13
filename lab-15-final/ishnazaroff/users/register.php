@@ -6,20 +6,15 @@
 
 require dirname(__DIR__) . '/includes/functions.php';
 
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf()) {
-    http_response_code(403);
-    echo 'CSRF-проверка не пройдена.';
-    exit;
-}
-$pageTitle = 'Регистрация';
-require dirname(__DIR__) . '/includes/header.php';
-
 $errors = [];
 $old = ['username' => '', 'email' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
+    if (!verify_csrf()) {
+        http_response_code(403);
+        echo 'CSRF-проверка не пройдена.';
+        exit;
+    }
 
     $old['username'] = trim($_POST['username'] ?? '');
     $old['email']    = trim($_POST['email'] ?? '');
@@ -28,20 +23,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (mb_strlen($old['username']) < 3) {
         $errors['username'] = 'Логин — минимум 3 символа';
+    } else {
+        $userByNameStmt = db()->prepare('SELECT id FROM users WHERE username = ?');
+        $userByNameStmt->execute([$old['username']]);
+        if ($userByNameStmt->fetch() !== false) {
+            $errors['username'] = 'Этот логин уже занят';
+        }
     }
+
     if (!filter_var($old['email'], FILTER_VALIDATE_EMAIL)) {
         $errors['email'] = 'Некорректный e-mail';
+    } elseif (findUserByEmail($old['email']) !== null) {
+        $errors['email'] = 'Этот e-mail уже зарегистрирован';
     }
+
     if (strlen($password) < 8) {
         $errors['password'] = 'Пароль — минимум 8 символов';
     }
     if ($password !== $confirm) {
         $errors['password_confirm'] = 'Пароли не совпадают';
-    }
-
-    // И логин, и e-mail уникальны — проверяем ДО вставки.
-    if (!isset($errors['email']) && findUserByEmail($old['email']) !== null) {
-        $errors['email'] = 'Этот e-mail уже зарегистрирован';
     }
 
     if (count($errors) === 0) {
@@ -54,13 +54,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+$pageTitle = 'Регистрация';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>
     <h2>Регистрация</h2>
 
     <form action="" method="post" novalidate>
-    <?php csrf_field(); ?>
       <?= csrf_field() ?>
 
       <div class="frm-row">

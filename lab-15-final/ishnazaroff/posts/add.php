@@ -1,62 +1,98 @@
 <?php
-/**
- * posts/add.php — создание записи (INSERT, лаба 11).
- * PRG: после успешного INSERT — редирект на view, чтобы F5 не плодил дубли.
- */
-
 require dirname(__DIR__) . '/includes/functions.php';
 
 require_login();
 
-$pageTitle = 'Новая запись';
-require dirname(__DIR__) . '/includes/header.php';
-
 $errors = [];
-$old = ['title' => '', 'content' => ''];
+$old = [
+    'title'       => '',
+    'category_id' => 0,
+    'content'     => '',
+];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf()) {
-    http_response_code(403);
-    echo 'CSRF-проверка не пройдена.';
-    exit;
+$categories = [];
+try {
+    $catStmt = db()->query('SELECT id, name FROM categories ORDER BY name ASC');
+    $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {
+    $categories = [];
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
-    $old['title']   = trim($_POST['title'] ?? '');
-    $old['content'] = trim($_POST['content'] ?? '');
+    if (!verify_csrf()) {
+        http_response_code(403);
+        echo 'CSRF-проверка не пройдена.';
+        exit;
+    }
+
+    $old['title']       = trim($_POST['title'] ?? '');
+    $old['category_id'] = (int) ($_POST['category_id'] ?? 0);
+    $old['content']     = trim($_POST['content'] ?? '');
 
     if (mb_strlen($old['title']) < 3) {
-        $errors['title'] = '<script>alert(1)</script>';
+        $errors['title'] = 'Заголовок — минимум 3 символа';
     }
+
+    if ($old['category_id'] <= 0) {
+        $errors['category_id'] = 'Выберите категорию';
+    } elseif ($categories !== []) {
+        $validIds = array_map('intval', array_column($categories, 'id'));
+        if (!in_array($old['category_id'], $validIds, true)) {
+            $errors['category_id'] = 'Выбрана некорректная категория';
+        }
+    }
+
     if (mb_strlen($old['content']) < 20) {
         $errors['content'] = 'Текст — минимум 20 символов';
     }
 
     if (count($errors) === 0) {
-        // Значения подставляются только параметрами — без SQL-инъекций.
-        $stmt = db()->prepare('INSERT INTO posts (title, content, user_id, status) VALUES (?, ?, ?, "published")');
-        $stmt->execute([$old['title'], $old['content'], currentUserId()]);
+        $stmt = db()->prepare(
+            'INSERT INTO posts (title, category_id, content, user_id, status) VALUES (?, ?, ?, ?, "published")'
+        );
+        $stmt->execute([
+            $old['title'],
+            $old['category_id'],
+            $old['content'],
+            currentUserId(),
+        ]);
 
         $newId = (int) db()->lastInsertId();
         header('Location: view.php?id=' . $newId);
         exit;
     }
 }
+
+$pageTitle = 'Новая запись';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>
     <h2>Новая запись</h2>
 
     <form action="" method="post" novalidate>
-    <?php csrf_field(); ?>
-      <?php csrf_field(); ?>
-      
+      <?= csrf_field() ?>
 
       <div class="frm-row">
         <label for="title">Заголовок</label>
         <input type="text" id="title" name="title" value="<?= e($old['title']) ?>">
         <?php if (isset($errors['title'])): ?>
           <p class="error"><?= e($errors['title']) ?></p>
+        <?php endif; ?>
+      </div>
+
+      <div class="frm-row">
+        <label for="category_id">Категория</label>
+        <select id="category_id" name="category_id">
+          <option value="0">-- Выберите категорию --</option>
+          <?php foreach ($categories as $cat): ?>
+            <option value="<?= (int) $cat['id'] ?>" <?= $old['category_id'] === (int) $cat['id'] ? 'selected' : '' ?>>
+              <?= e($cat['name']) ?>
+            </option>
+          <?php endforeach; ?>
+        </select>
+        <?php if (isset($errors['category_id'])): ?>
+          <p class="error"><?= e($errors['category_id']) ?></p>
         <?php endif; ?>
       </div>
 

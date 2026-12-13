@@ -19,6 +19,8 @@ if (!$post) {
     exit;
 }
 
+require_owner($post);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!verify_csrf()) {
         http_response_code(403);
@@ -26,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $stmt = db()->prepare('DELETE FROM posts WHERE id = ?');
-    $stmt->execute([$id]);
+    $stmt = db()->prepare('DELETE FROM posts WHERE id = ? AND user_id = ?');
+    $stmt->execute([$id, currentUserId()]);
     header('Location: ../index.php');
     exit;
 }
