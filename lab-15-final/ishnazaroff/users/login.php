@@ -7,20 +7,15 @@
 
 require dirname(__DIR__) . '/includes/functions.php';
 
-
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !verify_csrf()) {
-    http_response_code(403);
-    echo 'CSRF-проверка не пройдена.';
-    exit;
-}
-$pageTitle = 'Вход';
-require dirname(__DIR__) . '/includes/header.php';
-
 $error = null;
 $old = ['email' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
+    if (!verify_csrf()) {
+        http_response_code(403);
+        echo 'CSRF-проверка не пройдена.';
+        exit;
+    }
 
     $old['email'] = trim($_POST['email'] ?? '');
     $password     = $_POST['password'] ?? '';
@@ -28,14 +23,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = findUserByEmail($old['email']);
 
     if ($user !== null && password_verify($password, $user['password_hash'])) {
-        session_regenerate_id(true); // защита от фиксации сессии
+        session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $user['id'];
-        header('Location: /index.php');
+        header('Location: ../index.php');
         exit;
     }
 
     $error = 'Неверный логин или пароль';
 }
+
+$pageTitle = 'Вход';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>
@@ -46,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php endif; ?>
 
     <form action="" method="post" novalidate>
-    <?php csrf_field(); ?>
       <?= csrf_field() ?>
 
       <div class="frm-row">
