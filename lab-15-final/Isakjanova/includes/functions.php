@@ -35,17 +35,7 @@ function getPosts(): array
 
     return $stmt->fetchAll();
 }
-function getPost(int $id): ?array
-{
-    $stmt = db()->prepare('SELECT * FROM posts WHERE id = ?');
-    $stmt->execute([$id]);
-    $post = $stmt->fetch();
-    return $post ?: null;
-}
 
-/**
- * Записи с автором и категорией ОДНИМ SQL: JOIN + пагинация.
- */
 function getPostsWithMeta(int $page): array
 {
     $perPage = POSTS_PER_PAGE;
@@ -53,20 +43,48 @@ function getPostsWithMeta(int $page): array
 
     $stmt = db()->prepare(
         'SELECT p.id, p.title, p.content, p.created_at,
-                u.username AS author_name, c.name    AS category_name
+                u.username AS author_name, c.name AS category_name
          FROM posts p
-         JOIN users u      ON u.id = p.user_id
+         JOIN users u ON u.id = p.user_id
          JOIN categories c ON c.id = p.category_id
          WHERE p.status = "published"
          ORDER BY p.created_at DESC
          LIMIT ? OFFSET ?'
     );
+
     $stmt->bindValue(1, $perPage, PDO::PARAM_INT);
     $stmt->bindValue(2, $offset, PDO::PARAM_INT);
     $stmt->execute();
 
     return $stmt->fetchAll();
 }
+
+function getPost(int $id): ?array
+{
+    $userId = currentUserId();
+
+    $stmt = db()->prepare(
+        'SELECT p.*
+         FROM posts p
+         WHERE p.id = ?
+           AND (
+               p.status = "published"
+               OR p.user_id = ?
+               OR EXISTS (
+                   SELECT 1
+                   FROM users u
+                   WHERE u.id = ?
+                     AND u.role = "admin"
+               )
+           )'
+    );
+
+    $stmt->execute([$id, $userId, $userId]);
+    $post = $stmt->fetch();
+
+    return $post ?: null;
+}
+
 
 function getTotalPostsCount(): int
 {
@@ -86,20 +104,24 @@ function getCategoryCounts(): array
     return $stmt->fetchAll();
 }
 
+
 function getRecentComments(int $limit = 5): array
 {
     $stmt = db()->prepare(
         'SELECT c.content, c.created_at, p.title AS post_title
          FROM comments c
          JOIN posts p ON p.id = c.post_id
+         WHERE p.status = "published"
          ORDER BY c.created_at DESC
          LIMIT ?'
     );
+
     $stmt->bindValue(1, $limit, PDO::PARAM_INT);
     $stmt->execute();
 
     return $stmt->fetchAll();
 }
+
 
 function searchPosts(string $q): array
 {
