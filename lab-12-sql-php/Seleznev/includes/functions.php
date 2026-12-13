@@ -1,0 +1,256 @@
+<?php
+require_once __DIR__ . '/db.php';
+// Максимальное количество публикаций на одной странице
+const POSTS_PER_PAGE = 5;
+function e(?string $value): string
+{
+    return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+function getCategories(): array
+{
+    $stmt = db()->query(
+        'SELECT id, name, slug FROM categories ORDER BY name ASC'
+    );
+
+    return $stmt->fetchAll();
+}
+
+function getPosts(): array
+{
+    $stmt = db()->query(
+        'SELECT * FROM posts ORDER BY created_at DESC'
+    );
+
+    return $stmt->fetchAll();
+}
+/**
+ * Получение опубликованных записей вместе с авторами и категориями.
+ * Используются JOIN, FULLTEXT, LIMIT и OFFSET.
+ */
+function getPostsWithMeta(
+    int $page,
+    string $q = '',
+    string $categorySlug = ''
+): array {
+    $perPage = POSTS_PER_PAGE;
+    $offset = max(0, ($page - 1) * $perPage);
+
+    $conditions = ["p.status = 'published'"];
+    $params = [];
+
+    // Полнотекстовый поиск
+    if ($q !== '') {
+        $conditions[] = 'MATCH(p.title, p.content) AGAINST (?)';
+        $params[] = $q;
+    }
+
+    // Фильтрация по категории
+    if ($categorySlug !== '') {
+        $conditions[] = 'c.slug = ?';
+        $params[] = $categorySlug;
+    }
+
+    $sql = '
+        SELECT
+            p.id,
+            p.title,
+            p.content,
+            p.created_at,
+            p.slug,
+            u.username AS author_name,
+            c.name AS category_name,
+
+            -- Подзапрос: количество комментариев к публикации
+            (
+                SELECT COUNT(*)
+                FROM comments cm
+                WHERE cm.post_id = p.id
+            ) AS comments_count
+
+        FROM posts p
+
+        LEFT JOIN users u
+            ON u.id = p.user_id
+
+        LEFT JOIN categories c
+            ON c.id = p.category_id
+
+        WHERE ' . implode(' AND ', $conditions) . '
+
+        ORDER BY p.created_at DESC, p.id DESC
+        LIMIT ? OFFSET ?
+    ';
+
+    $stmt = db()->prepare($sql);
+
+    $position = 1;
+
+    foreach ($params as $param) {
+        $stmt->bindValue($position++, $param, PDO::PARAM_STR);
+    }
+
+    $stmt->bindValue($position++, $perPage, PDO::PARAM_INT);
+    $stmt->bindValue($position, $offset, PDO::PARAM_INT);
+
+    $stmt->execute();
+
+    return $stmt->fetchAll();
+}
+/**
+ * Подсчёт опубликованных записей с учётом поиска и категории.
+ */
+function getTotalPostsCount(
+    string $q = '',
+    string $categorySlug = ''
+): int {
+    $conditions = ["p.status = 'published'"];
+    $params = [];
+
+    if ($q !== '') {
+        $conditions[] = 'MATCH(p.title, p.content) AGAINST (?)';
+        $params[] = $q;
+    }
+
+    if ($categorySlug !== '') {
+        $conditions[] = 'c.slug = ?';
+        $params[] = $categorySlug;
+    }
+
+    $sql = '
+        SELECT COUNT(*)
+        FROM posts p
+        LEFT JOIN categories c
+            ON c.id = p.category_id
+        WHERE ' . implode(' AND ', $conditions);
+
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    return (int) $stmt->fetchColumn();
+}
+/**
+ * Подсчёт количества опубликованных записей в каждой категории.
+ */
+function getCategoryCounts(): array
+{
+    $stmt = db()->query(
+        "SELECT
+            c.id,
+            c.name,
+            c.slug,
+            COUNT(p.id) AS cnt
+         FROM categories c
+
+         LEFT JOIN posts p
+            ON p.category_id = c.id
+            AND p.status = 'published'
+
+         GROUP BY c.id, c.name, c.slug
+         ORDER BY c.name"
+    );
+
+    return $stmt->fetchAll();
+}
+/**
+ * Получение последних комментариев.
+ */
+function getRecentComments(int $limit = 5): array
+{
+    $limit = max(1, min(5, $limit));
+
+    $stmt = db()->prepare(
+        'SELECT
+            c.content,
+            c.created_at,
+            p.title AS post_title
+
+         FROM comments c
+
+         JOIN posts p
+            ON p.id = c.post_id
+
+         ORDER BY c.created_at DESC
+         LIMIT ?'
+    );
+
+    $stmt->bindValue(1, $limit, PDO::PARAM_INT);
+    $stmt->execute();
+
+    return $stmt->fetchAll();
+}
+/**
+ * Получение одной публикации по ID.
+ */
+function getPost(int $id): ?array
+{
+    if ($id <= 0) {
+        return null;
+    }
+
+    $stmt = db()->prepare(
+        'SELECT * FROM posts WHERE id = ? LIMIT 1'
+    );
+
+    $stmt->execute([$id]);
+
+    $post = $stmt->fetch();
+
+    return $post ?: null;
+}
+/**
+ * Преобразование заголовка в URL-адрес.
+ */
+function slugify(string $text): string
+{
+    $translit = [
+        'а' => 'a', 'б' => 'b', 'в' => 'v',
+        'г' => 'g', 'д' => 'd', 'е' => 'e',
+        'ё' => 'yo', 'ж' => 'zh', 'з' => 'z',
+        'и' => 'i', 'й' => 'y', 'к' => 'k',
+        'л' => 'l', 'м' => 'm', 'н' => 'n',
+        'о' => 'o', 'п' => 'p', 'р' => 'r',
+        'с' => 's', 'т' => 't', 'у' => 'u',
+        'ф' => 'f', 'х' => 'kh', 'ц' => 'ts',
+        'ч' => 'ch', 'ш' => 'sh', 'щ' => 'shch',
+        'ъ' => '', 'ы' => 'y', 'ь' => '',
+        'э' => 'e', 'ю' => 'yu', 'я' => 'ya'
+    ];
+
+    $text = mb_strtolower(trim($text), 'UTF-8');
+    $text = strtr($text, $translit);
+
+    $slug = preg_replace('/[^a-z0-9]+/', '-', $text);
+    $slug = trim($slug ?? '', '-');
+
+    return $slug !== '' ? substr($slug, 0, 170) : 'post';
+}
+/**
+ * Создание уникального slug с проверкой базы данных.
+ */
+function generateUniqueSlug(string $title, ?int $excludeId = null): string
+{
+    $baseSlug = slugify($title);
+    $slug = $baseSlug;
+    $counter = 2;
+
+    while (true) {
+        $sql = 'SELECT 1 FROM posts WHERE slug = ?';
+        $params = [$slug];
+
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> ?';
+            $params[] = $excludeId;
+        }
+
+        $stmt = db()->prepare($sql . ' LIMIT 1');
+        $stmt->execute($params);
+
+        if (!$stmt->fetchColumn()) {
+            return $slug;
+        }
+
+        $slug = $baseSlug . '-' . $counter;
+        $counter++;
+    }
+}
