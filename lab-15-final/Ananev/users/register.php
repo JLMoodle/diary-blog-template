@@ -5,7 +5,6 @@ $errors = [];
 $old = ['username' => '', 'email' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Защита от CSRF
     if (!verify_csrf()) {
         http_response_code(403);
         die('CSRF-проверка не пройдена.');
@@ -21,7 +20,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (mb_strlen($password) < 8) $errors['password'] = 'Пароль должен быть не менее 8 символов.';
     if ($password !== $passwordConfirm) $errors['password_confirm'] = 'Пароли не совпадают.';
 
-    // Проверка на существующего пользователя
     if (empty($errors)) {
         $stmt = db()->prepare('SELECT id FROM users WHERE email = ? OR username = ?');
         $stmt->execute([$old['email'], $old['username']]);

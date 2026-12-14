@@ -1,6 +1,13 @@
 <?php
 require __DIR__ . '/../includes/functions.php';
 
+// Проверка авторизации
+$user = currentUser();
+if (!$user) {
+    header('Location: ../users/login.php');
+    exit;
+}
+
 $id = (int)($_GET['id'] ?? 0);
 $stmt = db()->prepare('SELECT * FROM posts WHERE id = ?');
 $stmt->execute([$id]);
@@ -11,11 +18,16 @@ if (!$post) {
     die('Запись не найдена');
 }
 
+// Проверка владельца
+if ($post['user_id'] != $user['id']) {
+    http_response_code(403);
+    die('Вы не можете редактировать чужую запись');
+}
+
 $errors = [];
 $old = ['title' => $post['title'], 'content' => $post['content'], 'category' => $post['category']];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // CSRF-защита
     if (!verify_csrf()) {
         http_response_code(403);
         die('CSRF-проверка не пройдена.');
@@ -53,7 +65,7 @@ $categories = getCategories();
     <section>
       <h2>Редактировать запись</h2>
       <form action="edit.php?id=<?= $id ?>" method="post" novalidate>
-        <?php csrf_field(); ?> <!-- СКРЫТЫЙ ТОКЕН CSRF -->
+        <?php csrf_field(); ?>
         
         <div class="form-group">
           <label>Заголовок:</label>

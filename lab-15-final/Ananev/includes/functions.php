@@ -8,7 +8,6 @@ function e(?string $value): string {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
 }
 
-// --- CSRF ---
 function csrf_token(): string {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -26,7 +25,6 @@ function verify_csrf(): bool {
     return $stored !== '' && hash_equals($stored, $sent);
 }
 
-// --- АВТОРИЗАЦИЯ ---
 function currentUser(): ?array {
     if (empty($_SESSION['user_id'])) return null;
     $stmt = db()->prepare('SELECT id, username, email FROM users WHERE id = ?');
@@ -35,7 +33,6 @@ function currentUser(): ?array {
     return $user ?: null;
 }
 
-// --- ОСТАЛЬНЫЕ ФУНКЦИИ ---
 function getCategories(): array {
     $stmt = db()->query('SELECT * FROM categories ORDER BY name ASC');
     return $stmt->fetchAll();
@@ -99,6 +96,7 @@ function getRecentComments(): array {
             FROM comments c
             JOIN posts p ON p.id = c.post_id
             JOIN users u ON u.id = c.user_id
+            WHERE p.status = 'published'
             ORDER BY c.created_at DESC
             LIMIT 5";
     return db()->query($sql)->fetchAll();
