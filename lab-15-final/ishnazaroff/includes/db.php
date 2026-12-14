@@ -22,7 +22,7 @@ function db(): PDO
     if ($pdo === null) {
         $host = getenv('DB_HOST') ?: '127.0.0.1';
         $socket = getenv('DB_SOCKET') ?: '';
-        $name = getenv('DB_NAME') ?: 'diary_db';
+        $name = getenv('DB_NAME') ?: 'diary_blog';
         $user = getenv('DB_USER') ?: 'root';
         $pass = getenv('DB_PASS') ?: '';
         $dsn = $socket !== ''
@@ -36,3 +36,4 @@ function db(): PDO
     }
     return $pdo;
 }
+

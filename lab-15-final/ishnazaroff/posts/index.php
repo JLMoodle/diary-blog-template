@@ -6,6 +6,16 @@ require dirname(__DIR__) . '/includes/header.php';
 
 $posts = getPosts();
 $currentUserId = currentUserId();
+
+$posts = array_values(array_filter($posts, static function (array $post) use ($currentUserId): bool {
+    $status = $post['status'] ?? 'published';
+    if ($status !== 'draft') {
+        return true;
+    }
+    return $currentUserId !== null
+        && isset($post['user_id'])
+        && (int) $post['user_id'] === (int) $currentUserId;
+}));
 ?>
 <main class="layout">
   <section class="posts">

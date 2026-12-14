@@ -19,6 +19,18 @@ $isOwner = $currentUserId !== null
     && isset($post['user_id'])
     && (int) $post['user_id'] === (int) $currentUserId;
 
+$status = $post['status'] ?? 'published';
+if ($status === 'draft' && !$isOwner) {
+    http_response_code(403);
+    $pageTitle = 'Доступ запрещён';
+    require dirname(__DIR__) . '/includes/header.php';
+    echo '<main class="layout"><section><h2>Доступ запрещён</h2>';
+    echo '<p>Этот черновик доступен только автору.</p>';
+    echo '<p><a href="index.php">К списку записей</a></p></section></main>';
+    require dirname(__DIR__) . '/includes/footer.php';
+    exit;
+}
+
 $categoryLabel = $post['category_name'] ?? $post['category'] ?? null;
 
 $pageTitle = $post['title'];
