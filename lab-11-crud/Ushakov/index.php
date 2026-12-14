@@ -37,6 +37,11 @@ if ($q !== '') {
         <?php if (!empty($post['category'])): ?>
           <span class="category"><?= e((string) $post['category']) ?></span>
         <?php endif; ?>
+        <p>
+        <a class="read-more" href="posts/view.php?id=<?= (int) $post['id'] ?>">Читать</a>
+        <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
+         <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+        </p>
       </article>
     <?php endforeach; ?>
   </section>

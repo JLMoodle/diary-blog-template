@@ -1,15 +1,12 @@
 <?php
 require dirname(__DIR__) . '/includes/functions.php';
 
-$pageTitle = 'Новая запись';
-require dirname(__DIR__) . '/includes/header.php';
-
 $errors = [];
 $old = ['title' => '', 'content' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $old['title']   = trim($_POST['title'] ?? '');
-    $old['content'] = trim($_POST['content'] ?? '');
+    $old['title']   = trim((string) ($_POST['title'] ?? ''));
+    $old['content'] = trim((string) ($_POST['content'] ?? ''));
 
     if (mb_strlen($old['title']) < 3) {
         $errors['title'] = 'Заголовок — минимум 3 символа';
@@ -27,6 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+$pageTitle = 'Новая запись';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>
@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <p class="error"><?= e($errors['title']) ?></p>
         <?php endif; ?>
       </div>
-      
+
       <div class="frm-row">
         <label for="content">Текст записи</label>
         <textarea id="content" name="content" rows="8"><?= e($old['content']) ?></textarea>

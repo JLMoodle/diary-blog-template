@@ -1,17 +1,27 @@
 <?php
 require dirname(__DIR__) . '/includes/functions.php';
 
-$id = (int) ($_GET['id'] ?? 0);
+$id   = (int) ($_GET['id'] ?? 0);
+$post = getPost($id);
 
-$pageTitle = 'Редактирование';
-require dirname(__DIR__) . '/includes/header.php';
+if ($post === null) {
+    http_response_code(404);
+    $pageTitle = 'Запись не найдена';
+    require dirname(__DIR__) . '/includes/header.php';
+    echo '<main class="layout"><section><h2>Запись не найдена</h2></section></main>';
+    require dirname(__DIR__) . '/includes/footer.php';
+    exit;
+}
 
 $errors = [];
-$old = ['title' => '', 'content' => ''];
+$old = [
+    'title'   => (string) $post['title'],
+    'content' => (string) $post['content'],
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $old['title']   = trim($_POST['title'] ?? '');
-    $old['content'] = trim($_POST['content'] ?? '');
+    $old['title']   = trim((string) ($_POST['title'] ?? ''));
+    $old['content'] = trim((string) ($_POST['content'] ?? ''));
 
     if (mb_strlen($old['title']) < 3) {
         $errors['title'] = 'Заголовок — минимум 3 символа';
@@ -27,17 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         header('Location: view.php?id=' . $id);
         exit;
     }
-} else {
-    $post = getPost($id);
-    if ($post === null) {
-        http_response_code(404);
-        echo '<main class="layout"><h2>Запись не найдена</h2></main>';
-        require dirname(__DIR__) . '/includes/footer.php';
-        exit;
-    }
-    $old['title']   = $post['title'];
-    $old['content'] = $post['content'];
 }
+
+$pageTitle = 'Редактирование';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>

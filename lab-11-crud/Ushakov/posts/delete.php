@@ -1,26 +1,28 @@
 <?php
 require dirname(__DIR__) . '/includes/functions.php';
 
-$id = (int) ($_GET['id'] ?? 0);
+$id   = (int) ($_GET['id'] ?? 0);
+$post = getPost($id);
 
-$pageTitle = 'Удаление';
-require dirname(__DIR__) . '/includes/header.php';
+if ($post === null) {
+    http_response_code(404);
+    $pageTitle = 'Запись не найдена';
+    require dirname(__DIR__) . '/includes/header.php';
+    echo '<main class="layout"><section><h2>Запись не найдена</h2></section></main>';
+    require dirname(__DIR__) . '/includes/footer.php';
+    exit;
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt = db()->prepare('DELETE FROM posts WHERE id = ?');
     $stmt->execute([$id]);
 
-    header('Location: index.php');
+    header('Location: ../index.php');
     exit;
 }
 
-$post = getPost($id);
-if ($post === null) {
-    http_response_code(404);
-    echo '<main class="layout"><h2>Запись не найдена</h2></main>';
-    require dirname(__DIR__) . '/includes/footer.php';
-    exit;
-}
+$pageTitle = 'Удаление';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>
