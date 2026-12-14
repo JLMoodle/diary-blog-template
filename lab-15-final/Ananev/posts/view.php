@@ -37,7 +37,9 @@ require __DIR__ . '/../includes/header.php';
         <p><?= nl2br(e($post['content'])) ?></p>
         
         <div style="margin-top: 20px;">
-          <a href="edit.php?id=<?= $post['id'] ?>" class="read-more" style="background-color: #4a5568;">Редактировать</a>
+          <?php if (currentUser()): ?>
+            <a href="edit.php?id=<?= $post['id'] ?>" class="read-more" style="background-color: #4a5568;">Редактировать</a>
+          <?php endif; ?>
           <a href="../index.php" class="read-more">Назад к списку</a>
         </div>
       </article>

@@ -1,11 +1,16 @@
 <?php
 require __DIR__ . '/../includes/functions.php';
 
+// Проверка авторизации: гость не может добавлять
+if (!currentUser()) {
+    header('Location: ../users/login.php');
+    exit;
+}
+
 $errors = [];
 $old = ['title' => '', 'content' => '', 'category' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // CSRF-защита
     if (!verify_csrf()) {
         http_response_code(403);
         die('CSRF-проверка не пройдена.');
@@ -25,9 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $cat = $stmt->fetch();
         $categoryId = $cat ? $cat['id'] : null;
 
-        // Берем автора из сессии (если вошли) или первого попавшегося
         $user = currentUser();
-        $userId = $user ? $user['id'] : 1; 
+        $userId = $user['id'];
 
         $slug = 'post-' . time();
         
@@ -50,7 +54,7 @@ $categories = getCategories();
     <section>
       <h2>Добавить запись</h2>
       <form action="add.php" method="post" novalidate>
-        <?php csrf_field(); ?> <!-- СКРЫТЫЙ ТОКЕН CSRF -->
+        <?php csrf_field(); ?>
         
         <div class="form-group">
           <label>Заголовок:</label>
