@@ -66,8 +66,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         : '';
 
     // Проверяем заголовок
-    if (mb_strlen($old['title'], 'UTF-8') < 3) {
-        $errors['title'] = 'Заголовок должен содержать минимум 3 символа.';
+    $titleLength = mb_strlen($old['title'], 'UTF-8');
+
+    if ($titleLength < 3 || $titleLength > 200) {
+        $errors['title'] = 'Заголовок должен содержать от 3 до 200 символов.';
     }
 
     if (mb_strlen($old['content'], 'UTF-8') < 20) {
@@ -124,7 +126,7 @@ require dirname(__DIR__) . '/includes/header.php';
         <?= csrf_field() ?>
       <div class="frm-row">
         <label for="title">Заголовок</label>
-        <input type="text" id="title" name="title" value="<?= e($old['title']) ?>">
+        <input type="text" id="title" name="title" maxlength="200" value="<?= e($old['title']) ?>">
         <?php if (isset($errors['title'])): ?>
           <p class="error"><?= e($errors['title']) ?></p>
         <?php endif; ?>
