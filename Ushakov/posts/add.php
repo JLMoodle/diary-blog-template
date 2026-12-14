@@ -1,16 +1,13 @@
 <?php
 require dirname(__DIR__) . '/includes/functions.php';
 
+$userId = requireAuth();
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    require_csrf();
+  $userId = require_auth_csrf();
 }
 
-$pageTitle = 'Новая запись';
-require dirname(__DIR__) . '/includes/header.php';
-
-$categories    = db()->query('SELECT id, name, slug FROM categories ORDER BY name')->fetchAll();
-$defaultUserId = db()->query('SELECT id FROM users ORDER BY id ASC LIMIT 1')->fetchColumn();
-$defaultUserId = $defaultUserId !== false ? (int) $defaultUserId : null;
+$categories = db()->query('SELECT id, name, slug FROM categories ORDER BY name')->fetchAll();
 
 $errors = [];
 $old = [
@@ -52,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $old['title'],
             $old['content'],
             'published',
-            $defaultUserId,
+            $userId,
             $categoryId,
         ]);
 
@@ -61,6 +58,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 }
+
+$pageTitle = 'Новая запись';
+require dirname(__DIR__) . '/includes/header.php';
 ?>
 <main class="layout">
   <section>

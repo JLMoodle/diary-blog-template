@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-require_csrf();
+require_auth_csrf();
 
 $_SESSION = [];
 session_destroy();

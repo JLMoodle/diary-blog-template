@@ -95,7 +95,7 @@ function getPostsWithMeta(int $page, ?string $category = null, string $q = ''): 
     }
 
     $sql = '
-        SELECT p.id, p.title, p.content, p.created_at,
+        SELECT p.id, p.user_id,p.title, p.content, p.created_at,
                u.username AS author_name, c.name AS category_name, c.slug AS category_slug
         FROM posts p
         LEFT JOIN users u      ON u.id = p.user_id
@@ -181,4 +181,35 @@ function buildPageUrl(int $page, string $q = '', ?string $category = null): stri
     }
 
     return 'index.php?' . http_build_query($query);
+}
+function currentUserId(): ?int
+{
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+
+    return (int) $_SESSION['user_id'];
+}
+
+function requireAuth(): int
+{
+    $userId = currentUserId();
+    if ($userId === null) {
+        header('Location: /users/login.php');
+        exit;
+    }
+
+    return $userId;
+}
+
+function isPostOwner(array $post, int $userId): bool
+{
+    return isset($post['user_id']) && (int) $post['user_id'] === $userId;
+}
+function require_auth_csrf(): int
+{
+    $userId = requireAuth();
+    require_csrf();
+
+    return $userId;
 }

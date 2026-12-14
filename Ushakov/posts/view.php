@@ -1,15 +1,19 @@
 <?php
 require dirname(__DIR__) . '/includes/functions.php';
 
-$id   = (int) ($_GET['id'] ?? 0);
-$post = getPost($id);
+$id            = (int) ($_GET['id'] ?? 0);
+$post          = getPost($id);
+$currentUserId = currentUserId();
 
-if ($post === null) {
+$isDraft   = $post !== null && ($post['status'] ?? 'published') !== 'published';
+$canAccess = $post !== null && (!$isDraft || ($currentUserId !== null && isPostOwner($post, $currentUserId)));
+
+if (!$canAccess) {
     http_response_code(404);
     $pageTitle = 'Не найдено';
     require dirname(__DIR__) . '/includes/header.php';
     echo '<main class="layout"><section><h2>Запись не найдена</h2>';
-    echo '<p><a href="index.php">К списку записей</a></p></section></main>';
+    echo '<p><a href="../index.php">К списку записей</a></p></section></main>';
     require dirname(__DIR__) . '/includes/footer.php';
     exit;
 }
@@ -24,9 +28,12 @@ require dirname(__DIR__) . '/includes/header.php';
       <time datetime="<?= e($post['created_at']) ?>"><?= e($post['created_at']) ?></time>
       <p><?= nl2br(e($post['content'])) ?></p>
       <p>
-        <a href="edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
-        · <a href="delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
-        · <a href="../index.php">К списку</a>
+        <?php if ($currentUserId !== null && isPostOwner($post, $currentUserId)): ?>
+          <a href="edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
+          · <a href="delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+          ·
+        <?php endif; ?>
+        <a href="../index.php">К списку</a>
       </p>
     </article>
   </section>

@@ -18,6 +18,7 @@ $posts = getPostsWithMeta($page, $category, $q);
 
 $categoryCounts = getCategoryCounts();
 $recentComments = getRecentComments();
+$currentUserId  = currentUserId();
 ?>
 <main class="layout">
   <section class="posts">
@@ -53,8 +54,10 @@ $recentComments = getRecentComments();
 
         <div class="post-actions">
           <a class="read-more" href="posts/view.php?id=<?= (int) $post['id'] ?>">Читать</a>
-          <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
-          <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+          <?php if ($currentUserId !== null && isPostOwner($post, $currentUserId)): ?>
+            <a href="posts/edit.php?id=<?= (int) $post['id'] ?>">Изменить</a>
+            <a href="posts/delete.php?id=<?= (int) $post['id'] ?>">Удалить</a>
+          <?php endif; ?>
         </div>
       </article>
     <?php endforeach; ?>
