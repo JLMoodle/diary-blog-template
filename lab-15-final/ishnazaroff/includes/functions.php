@@ -183,3 +183,12 @@ function require_login(): void
         exit;
     }
 }
+function app_base_url(): string
+{
+    $scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
+    $dir = str_replace('\\', '/', dirname($scriptName));
+    $dir = preg_replace('#/(includes|posts|users)$#', '', $dir);
+    $dir = rtrim((string) $dir, '/');
+
+    return ($dir === '' || $dir === '.' || $dir === '/') ? '' : $dir;
+}
